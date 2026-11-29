@@ -6,11 +6,12 @@ export const TOOLS: { id: Tool; key: string; label: string; icon: string; tip: s
   { id: 'box', key: 'B', label: 'Draw box', icon: '▭', tip: 'Drag a rectangle around an object the AI missed.' },
   { id: 'polygon', key: 'P', label: 'Polygon', icon: '⬠', tip: 'Tap points around the outline; tap the first point or press Enter to close.' },
   { id: 'smart', key: 'S', label: 'Magic select', icon: '✦', tip: 'Tap any object and the AI outlines it for you (SAM).' },
+  { id: 'erase', key: 'E', label: 'Eraser', icon: '⌫', tip: 'Tap any wrong mark to delete it. One tap per mistake; Ctrl+Z brings it back.' },
   { id: 'pan', key: 'H', label: 'Pan', icon: '✋', tip: 'Drag to move around the image. Use + / − or the wheel to zoom.' },
 ]
 
 /** Tools in the simple view, easiest first. Polygon drawing is an expert tool. */
-const SIMPLE_TOOLS: Tool[] = ['smart', 'box', 'select', 'pan']
+const SIMPLE_TOOLS: Tool[] = ['smart', 'box', 'select', 'erase', 'pan']
 
 export function Toolbar({ tool, onTool, smartEnabled, simple, onUndo, onRedo, canUndo, canRedo }: {
   tool: Tool

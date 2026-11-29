@@ -68,6 +68,7 @@ def segment(image_id: int, body: SegmentRequest, db: Session = Depends(get_sessi
     return SegmentResponse(polygon=polygon, score=score, latency_ms=decode_ms, embed_ms=embed_ms)
 
 
+MAX_SIZE_RATIO = 6.0  # find alike: skip matches more than 6x the area of the marked example
 MAX_OPEN_VOCAB_NAMES = 20  # OWLv2 text queries per image (each costs a cheap scoring pass)
 
 
@@ -260,7 +261,10 @@ def find_similar(image_id: int, body: SimilarRequest, db: Session = Depends(get_
     patches, _, ms_tgt = owl.embed(target.id, config.IMAGES_DIR / target.stored_name)
     found = owl_lib.detect_like(patches, query, threshold)
 
-    regions = _store_found(db, target, label, kind, found, [example] if target.id == source.id else [], body.save)
+    # Objects of one kind have roughly one size; a match far bigger than the example is background.
+    example_area = float((example[2] - example[0]) * (example[3] - example[1]))
+    regions = _store_found(db, target, label, kind, found, [example] if target.id == source.id else [], body.save,
+                           max_area=MAX_SIZE_RATIO * example_area)
 
     ms = ms_src + ms_tgt
     _finish_search(db, target, "similar", ms, regions, body.save)
@@ -289,24 +293,59 @@ def text_search(image_id: int, body: TextSearchRequest, db: Session = Depends(ge
     return SimilarResponse(regions=regions, latency_ms=round(ms, 1))
 
 
+# "Once an area is marked, the AI does not mark it again" (no duplicate marks of one object):
+SAME_OBJECT_IOU = 0.6     # any label: this much overlap = the same object
+SAME_LABEL_INSIDE = 0.6   # same label: a box mostly inside (or mostly covering) a marked one is a duplicate
+
+
+def _intersection(boxes: np.ndarray, box: np.ndarray) -> np.ndarray:
+    """Intersection area of each box in `boxes` (N x 4, xyxy) with `box` (4,)."""
+    iw = np.clip(np.minimum(boxes[:, 2], box[2]) - np.maximum(boxes[:, 0], box[0]), 0, None)
+    ih = np.clip(np.minimum(boxes[:, 3], box[3]) - np.maximum(boxes[:, 1], box[1]), 0, None)
+    return iw * ih
+
+
+def is_duplicate(box: np.ndarray, any_label: np.ndarray, same_label: np.ndarray) -> bool:
+    """True when `box` (xyxy) marks an area that is already marked.
+
+    - any label: IoU >= SAME_OBJECT_IOU (the same building marked "boat" and "skyscraper");
+    - same label: the box lies mostly inside a marked one (a window patch of a marked building),
+      or a marked one lies mostly inside the box (one big box over an already marked building).
+    A different label inside a big box is kept: a boat in front of a marked building is a new object.
+    """
+    if len(any_label) and float(owl_lib.box_iou(any_label, box).max()) >= SAME_OBJECT_IOU:
+        return True
+    if len(same_label):
+        inter = _intersection(same_label, box)
+        box_area = max(float((box[2] - box[0]) * (box[3] - box[1])), 1e-6)
+        marked_area = np.maximum((same_label[:, 2] - same_label[:, 0]) * (same_label[:, 3] - same_label[:, 1]), 1e-6)
+        if float(inter.max()) / box_area >= SAME_LABEL_INSIDE or float((inter / marked_area).max()) >= SAME_LABEL_INSIDE:
+            return True
+    return False
+
+
+def _annotation_box(a: Annotation) -> np.ndarray:
+    g = a.geometry
+    if a.kind == "box":
+        return np.array([g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"]], dtype=np.float32)
+    p = np.asarray(g["points"], dtype=np.float32).reshape(-1, 2)
+    return np.array([*p.min(axis=0), *p.max(axis=0)], dtype=np.float32)
+
+
 def _store_found(db: Session, target: Image, label: Label, kind: str, found: list[tuple[np.ndarray, float]],
-                 exclude: list[np.ndarray], save: bool) -> list[SimilarRegion]:
+                 exclude: list[np.ndarray], save: bool, max_area: float | None = None) -> list[SimilarRegion]:
     """Turn OWLv2 boxes into regions (and AI annotations when save=True).
 
-    Skips boxes overlapping `exclude` (e.g. the example) or an object that already has this label
-    (IoU >= 0.5). For kind "polygon", SAM outlines each box when it is available.
+    Skips a box when its area is already marked (`is_duplicate`, against every annotation of the
+    image plus `exclude`, e.g. the example) or when it is larger than `max_area` (find alike: an
+    object far bigger than the example is usually background, e.g. water marked as "boat").
+    For kind "polygon", SAM outlines each box when it is available.
     """
-    taken = list(exclude)
-    same_label = db.exec(select(Annotation).where(Annotation.image_id == target.id,
-                                                  Annotation.label_id == label.id)).all()
-    for a in same_label:
-        g = a.geometry
-        if a.kind == "box":
-            taken.append(np.array([g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"]], dtype=np.float32))
-        else:
-            p = np.asarray(g["points"], dtype=np.float32).reshape(-1, 2)
-            taken.append(np.array([*p.min(axis=0), *p.max(axis=0)], dtype=np.float32))
-    taken_arr = np.stack(taken) if taken else np.zeros((0, 4), dtype=np.float32)
+    marked = db.exec(select(Annotation).where(Annotation.image_id == target.id)).all()
+    empty = np.zeros((0, 4), dtype=np.float32)
+    any_arr = np.stack([_annotation_box(a) for a in marked] + list(exclude)) if marked or exclude else empty
+    same = [_annotation_box(a) for a in marked if a.label_id == label.id] + list(exclude)
+    same_arr = np.stack(same) if same else empty
 
     sam = None
     if kind == "polygon":
@@ -323,7 +362,9 @@ def _store_found(db: Session, target: Image, label: Label, kind: str, found: lis
         if x2 - x1 < 1 or y2 - y1 < 1:
             continue
         box_xyxy = np.array([x1, y1, x2, y2], dtype=np.float32)
-        if len(taken_arr) and float(owl_lib.box_iou(taken_arr, box_xyxy).max()) >= 0.5:
+        if max_area is not None and (x2 - x1) * (y2 - y1) > max_area:
+            continue
+        if is_duplicate(box_xyxy, any_arr, same_arr):
             continue
         box = {"x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1}
         polygon = [x1, y1, x2, y1, x2, y2, x1, y2]
@@ -339,7 +380,8 @@ def _store_found(db: Session, target: Image, label: Label, kind: str, found: lis
                               kind=kind, geometry=geometry,
                               source="ai", score=score, created_at=now, updated_at=now))
         regions.append(region_out)
-        taken_arr = np.concatenate([taken_arr, box_xyxy[None]])
+        any_arr = np.concatenate([any_arr, box_xyxy[None]])
+        same_arr = np.concatenate([same_arr, box_xyxy[None]])
     return regions
 
 

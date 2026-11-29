@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, Image as KImage, Label as KLabel, Layer, Line, Rect, Stage, Tag, Text, Transformer } from 'react-konva'
 import type { BoxGeom, Label, PolygonGeom } from '../api/types'
 import { effort } from '../lib/effort'
-import { clamp, normalizeBox } from '../lib/geometry'
+import { boundingBox, clamp, normalizeBox } from '../lib/geometry'
 import { useAnnotate } from '../store/annotate'
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
   labels: Label[]
   onCreate: (kind: 'box', geometry: BoxGeom, tool: string) => void
   onCreatePolygon: (geometry: PolygonGeom) => void
+  /** Shift + drag a box over a mark: grow that mark to cover the new box too. */
+  onGrow?: (targetId: string, box: BoxGeom) => void
 }
 
 type Pt = { x: number; y: number }
@@ -21,11 +23,12 @@ type Pt = { x: number; y: number }
 const PROPOSAL_COLOR = '#facc15'
 const SMART_COLOR = '#22d3ee'
 
-export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, onCreate, onCreatePolygon }: Props) {
+export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, onCreate, onCreatePolygon, onGrow }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
   const trRef = useRef<Konva.Transformer>(null)
   const smartDown = useRef<(Pt & { button: number }) | null>(null)
+  const growing = useRef(false) // Shift held when the box drag started
 
   const [size, setSize] = useState({ w: 800, h: 600 })
   const [img, setImg] = useState<HTMLImageElement | null>(null)
@@ -33,6 +36,7 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
   const [drag, setDrag] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null)
   const [cursor, setCursor] = useState<Pt | null>(null)
   const [vertexDrag, setVertexDrag] = useState<{ id: string; idx: number; x: number; y: number } | null>(null)
+  const [hoverId, setHoverId] = useState<string | null>(null) // eraser: mark under the pointer
 
   const s = useAnnotate()
   const { tool, annotations, selectedId, draftPolygon, proposals, selectedProposalId, confThreshold } = s
@@ -116,6 +120,7 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
     if (!p) return
     const button = e.evt.button
     if (tool === 'box' && button === 0) {
+      growing.current = e.evt.shiftKey
       setDrag({ x1: p.x, y1: p.y, x2: p.x, y2: p.y })
     } else if (tool === 'polygon' && button === 0) {
       const pts = draftPolygon
@@ -144,7 +149,12 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
     if (tool === 'box' && drag) {
       const b = normalizeBox(drag.x1, drag.y1, drag.x2, drag.y2)
       setDrag(null)
-      if (b.w / k > 4 && b.h / k > 4) onCreate('box', b, 'box')
+      if (b.w / k <= 4 || b.h / k <= 4) return
+      // Shift + drag: grow the mark under the new box (the selected one first, else the one it
+      // overlaps most) instead of adding a second mark for the same object.
+      const target = growing.current && onGrow ? growTarget(b) : null
+      if (target) onGrow!(target, b)
+      else onCreate('box', b, 'box')
     } else if (tool === 'smart' && smartDown.current) {
       const down = smartDown.current
       smartDown.current = null
@@ -165,7 +175,32 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
     if (e.target === stageRef.current) setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() }))
   }
 
+  const growTarget = (b: BoxGeom): string | null => {
+    const overlap = (a: (typeof annotations)[number]) => {
+      const m = boundingBox(a)
+      const w = Math.min(m.x + m.w, b.x + b.w) - Math.max(m.x, b.x)
+      const h = Math.min(m.y + m.h, b.y + b.h) - Math.max(m.y, b.y)
+      return w > 0 && h > 0 ? w * h : 0
+    }
+    const sel = annotations.find((a) => a.id === selectedId)
+    if (sel && overlap(sel) > 0) return sel.id
+    let best: string | null = null
+    let most = 0
+    for (const a of annotations) {
+      const o = overlap(a)
+      if (o > most) { most = o; best = a.id }
+    }
+    return best
+  }
+
   const selectShape = (id: string) => (e: KonvaEventObject<PointerEvent>) => {
+    if (tool === 'erase') {
+      e.cancelBubble = true
+      effort.click()
+      s.remove(id)
+      setHoverId(null)
+      return
+    }
     if (tool !== 'select') return
     e.cancelBubble = true
     effort.click()
@@ -173,7 +208,7 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
   }
 
   const visibleProposals = proposals.filter((p) => p.score >= confThreshold)
-  const cursorStyle = tool === 'pan' ? 'grab' : tool === 'select' ? 'default' : 'crosshair'
+  const cursorStyle = tool === 'pan' ? 'grab' : tool === 'select' ? 'default' : tool === 'erase' ? 'pointer' : 'crosshair'
   const fontSize = 12 * k
 
   return (
@@ -201,8 +236,13 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
 
         <Layer>
           {annotations.map((a) => {
-            const color = labelById.get(a.label_id)?.color ?? '#94a3b8'
-            const selected = a.id === selectedId
+            const doomed = tool === 'erase' && a.id === hoverId // eraser: this mark goes on tap
+            const color = doomed ? '#dc2626' : labelById.get(a.label_id)?.color ?? '#94a3b8'
+            const selected = a.id === selectedId || doomed
+            const hover = {
+              onPointerEnter: () => tool === 'erase' && setHoverId(a.id),
+              onPointerLeave: () => setHoverId((h) => (h === a.id ? null : h)),
+            }
             const strokeWidth = (selected ? 4 : 3) * k
             const dash = a.source === 'ai' ? [6 * k, 3 * k] : undefined
             if (a.kind === 'box') {
@@ -214,9 +254,10 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
                   x={g.x} y={g.y} width={g.w} height={g.h}
                   stroke={color} strokeWidth={strokeWidth} dash={dash}
                   fill={color + (selected ? '66' : '40')}
-                  listening={tool === 'select'}
+                  listening={tool === 'select' || tool === 'erase'}
                   draggable={tool === 'select' && selected}
                   onPointerDown={selectShape(a.id)}
+                  {...hover}
                   onDragEnd={(e) => s.update(a.id, { geometry: { ...g, x: e.target.x(), y: e.target.y() } })}
                   onTransformEnd={(e) => {
                     const node = e.target
@@ -242,9 +283,10 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
                 closed
                 stroke={color} strokeWidth={strokeWidth} dash={dash}
                 fill={color + (selected ? '66' : '40')}
-                listening={tool === 'select'}
+                listening={tool === 'select' || tool === 'erase'}
                 draggable={tool === 'select' && selected}
                 onPointerDown={selectShape(a.id)}
+                {...hover}
                 onDragEnd={(e) => {
                   const dx = e.target.x()
                   const dy = e.target.y()

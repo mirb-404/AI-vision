@@ -83,9 +83,12 @@ Data (SQLite DB and uploaded images) goes to `./data/`. Change the location with
    - **Auto-label**: runs YOLO. Use the confidence slider, then accept (A) or reject (Del) each proposal, or all at once.
    - The ✦ button on a box refines it into a SAM mask.
    - **⤓ Image** downloads the current image as a JPEG with its annotations drawn on.
-   - **⧉ Find alike**: after marking one object, the AI offers to mark every object of that kind in all images.
+   - **⧉ Find alike**: after marking one object, the AI offers to mark every object of that kind. It marks the open image first and asks before repeating it on the other images.
    - **✦ Find by name**: type a name ("car", "helmet"); the AI marks every one in all images, also classes YOLO does not know.
    - **✦ Remove AI labels** (top right of the image) removes everything the AI added to this image, with Undo.
+   - **⌫ Eraser** (E): tap a wrong mark to delete it. Fix the AI's few misses without redoing the rest.
+   - **Grow a mark**: Shift + drag a box over a part a mark missed (e.g. the top of a building). The mark grows to cover it; outlines are traced again.
+   - **No double marks**: the AI never marks an area that is already marked (same object under any label, or a piece of an object already marked with that label).
 5. Click **Mark done**, which moves you to the next image. Annotations autosave.
 6. Optional: **Auto-label all images** on the project page runs YOLO over every image and saves the boxes as AI annotations. By default it skips images that already have annotations.
 7. Export from the project page: COCO, YOLO or Pascal VOC zips (images plus labels), or **Annotated images** (JPEGs with the labels drawn on). **Label these next** asks the AI which new images it is least sure about (label those first before fine-tuning).

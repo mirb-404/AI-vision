@@ -13,7 +13,7 @@ import { ProposalPanel } from '../components/ProposalPanel'
 import { Toolbar, TOOLS } from '../components/Toolbar'
 import { HelpButton, Tour, useTour, type TourStep } from '../components/Tour'
 import { effort } from '../lib/effort'
-import { boxIou, boundingBox, nextColor, uid } from '../lib/geometry'
+import { boundingBox, boxIou, isDuplicate, nextColor, uid, unionBox } from '../lib/geometry'
 import { isAiCleared, setAiCleared } from '../lib/aiCleared'
 import { loadSettings, saveSetting } from '../lib/settings'
 import { btnPrimary, btnSecondary, statusStyle } from '../lib/ui'
@@ -23,6 +23,7 @@ type SaveState = 'saved' | 'saving' | 'error'
 
 /** Detector boxes at or above this score are added without asking (when auto-accept is on). */
 const AUTO_ACCEPT = 0.5
+const OTHER_CLASS_MIN = 0.5 // suggest a class outside the project's labels only from this score
 /** Minimum detector score used to name a shape the user drew. */
 const NAME_MIN_SCORE = 0.25
 
@@ -55,6 +56,7 @@ export function AnnotatePage() {
   /** "Find alike objects": the example shape, and the search card state. */
   const exampleRef = useRef<{ imageId: number; annotation: Annotation } | null>(null)
   const [similar, setSimilar] = useState<SimilarState | null>(null)
+  const similarContinue = useRef<((go: boolean) => void) | null>(null) // answer to the 'check' step
   const similarStop = useRef(false)
   const similarIds = useRef<string[]>([])
 
@@ -203,7 +205,7 @@ export function AnnotatePage() {
   const commitNew = (a: Annotation, tool: string) => {
     store.add([a])
     effort.commit([a], tool)
-    if (alikeReady && imageIdRef.current != null && similar?.stage !== 'running') offerSimilar(imageIdRef.current, a)
+    if (alikeReady && imageIdRef.current != null && similar?.stage !== 'running' && similar?.stage !== 'check') offerSimilar(imageIdRef.current, a)
     const box = boundingBox(a)
     for (const p of useAnnotate.getState().proposals) {
       if (boxIou(p.box, box) >= 0.5) store.removeProposal(p.id)
@@ -248,6 +250,30 @@ export function AnnotatePage() {
 
   const createBox = (_kind: 'box', geometry: BoxGeom, tool: string) =>
     void place({ id: uid(), kind: 'box', geometry, label_id: -1, source: 'manual', score: null }, tool)
+
+  /**
+   * Grow a mark: Shift + drag a box over a mark that missed part of the object (e.g. the top of a
+   * building). The mark becomes one shape covering both: a box grows to the union, an outline is
+   * traced again by SAM on the union box (or becomes that box when SAM is off).
+   */
+  const growMark = async (targetId: string, drawn: BoxGeom) => {
+    const target = useAnnotate.getState().annotations.find((a) => a.id === targetId)
+    const id = imageIdRef.current
+    if (!target || id == null) return
+    const box = unionBox(boundingBox(target), drawn)
+    if (target.kind === 'box') {
+      store.update(targetId, { geometry: box })
+    } else {
+      let points = [box.x, box.y, box.x + box.w, box.y, box.x + box.w, box.y + box.h, box.x, box.y + box.h]
+      if (samReady) {
+        const poly = await api.segment(id, [], box).then((r) => r.polygon).catch(() => null)
+        if (imageIdRef.current !== id) return
+        if (poly && poly.length >= 6) points = poly
+      }
+      store.update(targetId, { geometry: { points } })
+    }
+    store.select(targetId) // store.update logs it as an edit (effort meter)
+  }
 
   const createPolygon = (geometry: PolygonGeom) => {
     store.setDraftPolygon([])
@@ -326,13 +352,16 @@ export function AnnotatePage() {
     try {
       const res = await api.detect(id, 0.05, labelsRef.current.map((l) => l.name))
       if (imageIdRef.current !== id) return // user moved to another image meanwhile
-      const existing = useAnnotate.getState().annotations.map(boundingBox)
+      const marked = useAnnotate.getState().annotations
+      const labelIdOf = (name: string) => labelsRef.current.find((l) => l.name.toLowerCase() === name.toLowerCase())?.id ?? null
       // Once the project has labels, suggest only those: the user said what they are labeling,
       // so other classes ("tree" boxes over a whole landscape) are noise. No labels yet: suggest all.
       const wanted = new Set(labelsRef.current.map((l) => l.name.toLowerCase()))
       const fresh = res.detections
-        .filter((d) => !wanted.size || wanted.has(d.label.toLowerCase()))
-        .filter((d) => !existing.some((b) => boxIou(b, d.box) >= 0.5))
+        // Other classes are not hidden: confident ones are offered (yellow, they need a "Yes"),
+        // so a dog, keyboard or watch still gets suggested in a project whose labels are buildings.
+        .filter((d) => !wanted.size || wanted.has(d.label.toLowerCase()) || d.score >= OTHER_CLASS_MIN)
+        .filter((d) => !isDuplicate(d.box, labelIdOf(d.label), marked)) // area already marked: not again
         .map((d) => ({ ...d, id: uid() }))
       detectionsRef.current = res.detections
       store.setProposals(fresh)
@@ -442,7 +471,7 @@ export function AnnotatePage() {
    * The label is the typed name (reused when it exists).
    */
   const runTextSearch = async (text: string) => {
-    if (similar?.stage === 'running') return
+    if (similar?.stage === 'running' || similar?.stage === 'check') return
     const labelId = await labelFor(text)
     if (labelId == null || imageIdRef.current == null) return
     const name = labelsRef.current.find((l) => l.id === labelId)?.name ?? text
@@ -460,6 +489,17 @@ export function AnnotatePage() {
     let touched = 0
     setSimilar({ stage: 'running', name, done: 0, total: order.length, found })
     for (let i = 0; i < order.length && !similarStop.current; i++) {
+      if (i === 1) {
+        // Check first: the user sees the result on this image (and erases the misses) before the
+        // AI repeats it on every other image, so one wrong guess is not copied N times.
+        const go = await new Promise<boolean>((resolve) => {
+          similarContinue.current = resolve
+          setSimilar({ stage: 'check', name, found, rest: order.length - 1 })
+        })
+        similarContinue.current = null
+        if (!go) break
+        setSimilar({ stage: 'running', name, done: i, total: order.length, found })
+      }
       const target = order[i]
       try {
         const local = target === imageIdRef.current
@@ -468,6 +508,13 @@ export function AnnotatePage() {
           // The user moved on while this image was searched: let the server save the result.
           regions = (await call(target, true)).regions
         } else if (local && regions.length) {
+          // The server only knows saved marks; also skip areas marked here but not saved yet.
+          const marked = [...useAnnotate.getState().annotations]
+          regions = regions.filter((r) => {
+            if (isDuplicate(r.box, labelId, marked)) return false
+            marked.push({ id: '', kind: 'box', geometry: r.box, label_id: labelId, source: 'ai', score: r.score })
+            return true
+          })
           const created: Annotation[] = regions.map((r) => kind === 'box'
             ? { id: uid(), kind: 'box', geometry: r.box, label_id: labelId, source: 'ai', score: r.score }
             : { id: uid(), kind: 'polygon', geometry: { points: r.polygon }, label_id: labelId, source: 'ai', score: r.score })
@@ -507,6 +554,7 @@ export function AnnotatePage() {
   const index = images.findIndex((i) => i.id === imageId)
   const goTo = async (id: number | undefined) => {
     if (id == null) return
+    similarContinue.current?.(false) // leaving the image ends a search waiting at its check step
     await save()
     navigate(`/projects/${projectId}/annotate/${id}`)
   }
@@ -544,7 +592,7 @@ export function AnnotatePage() {
     if ((e.target as HTMLElement).closest('input, textarea, select')) return
     const s = useAnnotate.getState()
     const ctrl = e.ctrlKey || e.metaKey
-    const tools: Record<string, Tool> = { v: 'select', b: 'box', p: 'polygon', h: 'pan', s: 'smart' }
+    const tools: Record<string, Tool> = { v: 'select', b: 'box', p: 'polygon', h: 'pan', s: 'smart', e: 'erase' }
     const key = e.key.toLowerCase()
 
     if (ctrl && key === 'z') { e.preventDefault(); if (e.shiftKey) s.redo(); else s.undo(); return }
@@ -655,6 +703,7 @@ export function AnnotatePage() {
               labels={labels}
               onCreate={createBox}
               onCreatePolygon={createPolygon}
+              onGrow={growMark}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-neutral-500">Loading…</div>
@@ -664,7 +713,9 @@ export function AnnotatePage() {
           {similar && mode === 'ai' && (
             <SimilarSearch state={similar} onFind={() => void runSimilar()}
                            onStop={() => { similarStop.current = true }}
-                           onUndo={() => void undoSimilar()} onClose={() => setSimilar(null)} />
+                           onUndo={() => void undoSimilar()}
+                           onClose={() => { similarContinue.current?.(false); setSimilar(null) }}
+                           onContinue={(go) => similarContinue.current?.(go)} />
           )}
           {pending && (
             <NamePicker labels={labels} lastId={activeLabelId}
@@ -696,7 +747,7 @@ export function AnnotatePage() {
           </section>}
 
           {textReady && (
-            <TextSearch busy={similar?.stage === 'running'} onSearch={(t) => void runTextSearch(t)} />
+            <TextSearch busy={similar?.stage === 'running' || similar?.stage === 'check'} onSearch={(t) => void runTextSearch(t)} />
           )}
 
           {mode === 'ai' ? (

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { Annotation, BoxGeom, Detection, PromptPoint } from '../api/types'
 import { effort } from '../lib/effort'
 
-export type Tool = 'select' | 'box' | 'polygon' | 'smart' | 'pan'
+export type Tool = 'select' | 'box' | 'polygon' | 'smart' | 'erase' | 'pan'
 
 export interface Proposal extends Detection {
   id: string
