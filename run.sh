@@ -34,7 +34,7 @@ MODE="${1:-serve}"
 PORT="${PORT:-8000}"
 HOST="${HOST:-127.0.0.1}"
 WEIGHTS="$ROOT/models/weights"
-# Auto-label = two detectors merged (diary 2026-11-27): Open Images V7 (601 classes) names far more
+# Auto-label = two detectors merged: Open Images V7 (601 classes) names far more
 # things; COCO (80 classes) fills in what it misses (e.g. elephants). Labels neither knows are
 # found by OWLv2 text queries.
 YOLO_WEIGHTS="${YOLO_WEIGHTS:-yolov8s-oiv7.pt}"

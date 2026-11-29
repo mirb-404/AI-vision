@@ -50,7 +50,8 @@ export function ProjectPage() {
   }
 
   const upload = async (files: File[]) => {
-    const imagesOnly = files.filter((f) => f.type.startsWith('image/'))
+    // Some systems give TIFF files no MIME type: accept them by extension too (the server checks content).
+    const imagesOnly = files.filter((f) => f.type.startsWith('image/') || /\.(tiff?|gif)$/i.test(f.name))
     if (!imagesOnly.length) return
     setUploading(true)
     setError(null)
@@ -204,11 +205,11 @@ export function ProjectPage() {
         onDrop={(e) => { e.preventDefault(); setDragOver(false); upload(Array.from(e.dataTransfer.files)) }}
         className={`${card} flex flex-col items-center justify-center gap-2 border-dashed p-6 text-center ${dragOver ? 'border-neutral-300 bg-white/5' : ''}`}
       >
-        <p className="text-sm text-neutral-300">Drop images here (JPEG, PNG, WEBP, BMP)</p>
+        <p className="text-sm text-neutral-300">Drop any images here (JPEG, PNG, WEBP, BMP, TIFF, GIF; 16-bit scans too)</p>
         <button className={btnSecondary} onClick={() => fileInput.current?.click()} disabled={uploading}>
           {uploading ? 'Uploading…' : 'Choose files'}
         </button>
-        <input ref={fileInput} type="file" accept="image/*" multiple hidden
+        <input ref={fileInput} type="file" accept="image/*,.tif,.tiff" multiple hidden
                onChange={(e) => { upload(Array.from(e.target.files ?? [])); e.target.value = '' }} />
       </section>
 

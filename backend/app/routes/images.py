@@ -3,6 +3,7 @@ import re
 import uuid
 from pathlib import Path
 
+import numpy as np
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse, Response
 from PIL import Image as PILImage
@@ -18,7 +19,23 @@ from .common import annotation_counts, image_or_404, project_or_404
 
 router = APIRouter(prefix="/api", tags=["images"])
 
+# Stored as uploaded: browsers can show them.
 ALLOWED_FORMATS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "BMP": ".bmp"}
+# Accepted and converted to 8-bit PNG (browsers cannot show them): TIFF is common for medical,
+# microscopy and satellite images; GIF for documents and screenshots (first frame only).
+CONVERTED_FORMATS = {"TIFF", "GIF"}
+# 16-bit / 32-bit / float pixels (medical, microscopy, depth): stretched to 8-bit for display + models.
+HIGH_BIT_MODES = {"I;16", "I;16B", "I;16L", "I;16N", "I", "F"}
+
+
+def _to_8bit(img: PILImage.Image) -> PILImage.Image:
+    """High bit-depth grey image -> 8-bit grey, contrast-stretched between the 0.5th and 99.5th
+    percentile (a fixed /256 would leave e.g. 12-bit medical scans almost black)."""
+    arr = np.asarray(img, dtype=np.float32)
+    lo, hi = np.percentile(arr, [0.5, 99.5])
+    if hi <= lo:
+        hi = lo + 1.0
+    return PILImage.fromarray((np.clip((arr - lo) / (hi - lo), 0, 1) * 255).astype(np.uint8))  # uint8 2-D -> mode "L"
 
 
 def image_out(image: Image, count: int) -> ImageOut:
@@ -41,10 +58,18 @@ def _store_upload(data: bytes) -> tuple[str, int, int]:
     """
     with PILImage.open(io.BytesIO(data)) as probe:
         fmt = probe.format
-        if fmt not in ALLOWED_FORMATS:
-            raise ValueError(f"unsupported format {fmt}; use JPEG, PNG, WEBP or BMP")
+        if fmt not in ALLOWED_FORMATS and fmt not in CONVERTED_FORMATS:
+            raise ValueError(f"unsupported format {fmt}; use JPEG, PNG, WEBP, BMP, TIFF or GIF")
         probe.load()
         oriented = ImageOps.exif_transpose(probe)
+        if fmt in CONVERTED_FORMATS or oriented.mode in HIGH_BIT_MODES:
+            # Browser-friendly 8-bit PNG, same size, so stored coordinates stay valid.
+            img = _to_8bit(oriented) if oriented.mode in HIGH_BIT_MODES else oriented
+            if img.mode not in ("L", "RGB", "RGBA"):
+                img = img.convert("RGBA" if "A" in img.getbands() or "transparency" in img.info else "RGB")
+            stored_name = f"{uuid.uuid4().hex}.png"
+            img.save(config.IMAGES_DIR / stored_name, format="PNG")
+            return stored_name, img.width, img.height
         stored_name = f"{uuid.uuid4().hex}{ALLOWED_FORMATS[fmt]}"
         path = config.IMAGES_DIR / stored_name
         if oriented is probe:

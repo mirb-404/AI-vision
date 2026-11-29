@@ -2,6 +2,16 @@
 
 A web app for labeling images with AI assistance. Upload images, then draw boxes and polygons. **SAM 2.1** turns a click or a box into a mask, and **YOLO** pre-labels boxes that you accept or reject. **OWLv2** finds every object like one you marked, or every object matching a typed name. Labels export as **COCO JSON**, **YOLO** or **Pascal VOC**. Every action is logged, so the app can measure how much time the AI saves compared with manual labeling.
 
+**General purpose.** The app does not assume a dataset or a domain:
+
+- **Any image:** street scenes, medical scans, products, documents, animals. Uploads accept JPEG, PNG, WEBP, BMP, TIFF and GIF. 16-bit scans are contrast-stretched to 8-bit for display.
+- **Your labels:** every project has its own label set, created by the user. No label is hard-coded. The AI only adds objects on its own into labels you created; a suggestion with a new name waits for your "Yes".
+- **AI that generalizes:**
+  - SAM outlines any object in any image (no classes);
+  - OWLv2 finds every object like one you marked, or every object matching a label name you typed, including classes no detector was trained on;
+  - the YOLO detectors add fast suggestions for everyday objects;
+  - `training/` fine-tunes the detector on labels made in the app.
+
 ## Repository layout
 
 ```
@@ -11,7 +21,6 @@ models/     export scripts + weights/ folder (weights are git-ignored, produced 
 training/   YOLO fine-tuning experiments + data-engine round report
 evaluation/ Magic select (SAM) click benchmark: NoC@85/90, mIoU per click
 samples/    sample images for trying the app
-diary/      daily progress reports
 plan.md     project plan
 ```
 

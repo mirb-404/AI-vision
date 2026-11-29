@@ -31,3 +31,7 @@ evaluation/datasets/
 
 # Metric bundles for sharing (may contain participant names)
 metrics_bundle_*
+
+# Private working notes (not part of the submission)
+session_context.md
+diary/

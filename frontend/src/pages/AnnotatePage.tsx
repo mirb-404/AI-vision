@@ -337,7 +337,9 @@ export function AnnotatePage() {
       detectionsRef.current = res.detections
       store.setProposals(fresh)
       // Confident boxes are added straight away; only unsure ones are left for the user to check.
-      const sure = autoAccept ? fresh.filter((p) => p.score >= AUTO_ACCEPT) : []
+      // Auto-add only into labels the user created: the AI never invents label classes by itself.
+      // Suggestions with a new name wait for the user's "Yes" (which then creates that label).
+      const sure = autoAccept ? fresh.filter((p) => p.score >= AUTO_ACCEPT && wanted.has(p.label.toLowerCase())) : []
       if (sure.length) await acceptProposals(sure, true)
       if (imageIdRef.current !== id) return
       const { confThreshold, proposals } = useAnnotate.getState()
