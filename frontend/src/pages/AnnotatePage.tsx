@@ -438,18 +438,16 @@ export function AnnotatePage() {
         .filter((d) => !rejected.some((r) => r.label.toLowerCase() === d.label.toLowerCase() && boxIou(r.box, d.box) >= 0.5))
       const marked = useAnnotate.getState().annotations
       const labelIdOf = (name: string) => labelsRef.current.find((l) => l.name.toLowerCase() === name.toLowerCase())?.id ?? null
-      // Once the project has labels, suggest only those: the user said what they are labeling,
-      // so other classes ("tree" boxes over a whole landscape) are noise. No labels yet: suggest all.
+      // Project labels are always suggested. Other classes are suggested when confident
+      // (OTHER_CLASS_MIN) and always need a "Yes"; on an image showing none of the project's
+      // labels, every detection above the review threshold is offered, so the assistant never
+      // stays silent on a new kind of image.
       const wanted = new Set(labelsRef.current.map((l) => l.name.toLowerCase()))
-      // Other classes are not hidden: confident ones are offered (yellow, they need a "Yes"),
-      // so a dog, keyboard or watch still gets suggested in a project whose labels are buildings.
-      // An image with none of the project's labels (a desk photo in a skyline project) shows
-      // everything the detector sees, so the AI never goes silent on a new kind of image.
       const hasWanted = res.detections.some((d) => wanted.has(d.label.toLowerCase()))
       const otherMin = hasWanted ? OTHER_CLASS_MIN : 0
       // One suggestion per object: best score first, and a box on an object already marked or
       // already suggested (same rule as "no double marks") is dropped. Several detectors and saved
-      // patterns often find one controller many times (whole, half, a button): 10 marks on 1 object.
+      // patterns often return one object several times (whole, half, a part).
       const nameIds = new Map<string, number>()
       const idOf = (name: string) => {
         const key = name.toLowerCase()
@@ -1057,7 +1055,7 @@ function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, on
       {hasPreview && score != null && <ConfidenceChip score={score} />}
       {hasPreview && (
         <>
-          <button className="rounded bg-cyan-600 px-2 py-0.5 text-white hover:bg-cyan-500" onClick={onAccept}>✓ Looks right</button>
+          <button className="rounded bg-neutral-950 px-2 py-0.5 font-medium text-yellow-300 hover:bg-neutral-800" onClick={onAccept}>✓ Looks right</button>
           <button className="rounded px-2 py-0.5 hover:bg-neutral-300" onClick={onClear}>Start over</button>
         </>
       )}

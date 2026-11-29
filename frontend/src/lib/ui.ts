@@ -3,7 +3,8 @@ export const btn =
   'inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ' +
   'transition duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 ' +
   'focus-visible:outline-neutral-950 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100'
-export const btnPrimary = `${btn} bg-neutral-950 text-yellow-300 hover:bg-neutral-800`
+// Disabled: solid grey, not a faded black (which turns olive on the yellow page).
+export const btnPrimary = `${btn} bg-neutral-950 text-yellow-300 hover:bg-neutral-800 disabled:bg-neutral-400 disabled:text-neutral-100 disabled:opacity-100`
 export const btnSecondary =
   `${btn} border-2 border-neutral-950 bg-white text-neutral-950 hover:bg-yellow-100`
 export const btnDanger = `${btn} bg-transparent text-red-600 hover:bg-red-500/10`

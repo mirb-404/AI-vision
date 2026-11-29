@@ -169,7 +169,7 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
 }
 
 /** "Seen" flag in localStorage; storage blocked counts as seen (no nudging that cannot go away). */
-export function useSeen(storageKey: string) {
+function useSeen(storageKey: string) {
   const [seen, setSeenState] = useState(() => {
     try {
       return localStorage.getItem(storageKey) === '1'

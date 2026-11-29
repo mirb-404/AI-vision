@@ -185,7 +185,7 @@ function Switch({ on, disabled, onChange, title, hint }: {
       </span>
       <input type="checkbox" role="switch" checked={on} disabled={disabled}
              onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-400 ${
+      <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 ${
         active ? 'ai-gradient' : 'bg-neutral-300'}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
           active ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />

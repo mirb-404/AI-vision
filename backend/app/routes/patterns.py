@@ -21,10 +21,10 @@ router = APIRouter(prefix="/api", tags=["patterns"])
 
 SAVE_STRICTNESS = 0.4  # a bit looser than find alike's default: other images differ more than the example's own
 SAME_MATCH_IOU = 0.5   # two matches of one name on the same object: keep the better one
-SAME_MATCH_INSIDE = 0.6  # ...also when one lies mostly inside the other (a button inside the controller)
+SAME_MATCH_INSIDE = 0.6  # ...also when one lies mostly inside the other (a part of the object)
 SCORE_FLOOR = 0.4      # score shown at the match cut-off; a match as good as the example shows 1.0
-# Saved patterns must not take over a new image (user: after saving a pattern, "the AI marks
-# everything as that"). Two guards at search time, on top of the saved cut-off:
+# A pattern saved from one example must not take over new images. Two guards at search time,
+# on top of the saved cut-off:
 SAVE_FRAC = 0.3 + 0.5 * SAVE_STRICTNESS  # where auto_threshold put the saved cut-off between bg and top
 MATCH_FRAC = 0.7  # search cut-off: 70 % of the way from background level to a perfect match
 NEAR_BEST = 0.6   # in one image, keep matches at least 60 % as strong (above the cut) as its best one
@@ -201,8 +201,7 @@ def pattern_detections(db: Session, image: Image) -> tuple[list[dict], float]:
         matches = owl_lib.detect_like(patches, query, cut)
         if not matches:
             continue
-        # Relative to this image's best match: one real Xbox plus many dark boxes that only half
-        # look like it -> the half-alike ones are dropped.
+        # Relative to this image's best match: weak look-alikes next to a strong match are dropped.
         best = max(score for _, score in matches)
         floor = cut + NEAR_BEST * (best - cut)
         for xyxy, score in matches:
@@ -210,7 +209,7 @@ def pattern_detections(db: Session, image: Image) -> tuple[list[dict], float]:
                 found.append((group[0].name, xyxy, shown_score(score, cut, top)))
     found.sort(key=lambda f: -f[2])
     kept: list[tuple[str, np.ndarray, float]] = []
-    for name, xyxy, score in found:  # one box per object and name: no 10 marks on one controller
+    for name, xyxy, score in found:  # one box per object and name
         if any(k[0].lower() == name.lower() and _same_object(k[1], xyxy) for k in kept):
             continue
         kept.append((name, xyxy, score))

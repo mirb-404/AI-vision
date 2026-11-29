@@ -51,7 +51,7 @@ export function Toolbar({ tool, onTool, smartEnabled, simple, onUndo, onRedo, ca
             className={`${base} ${active
               ? 'animate-tool-pop bg-neutral-950 text-yellow-400 shadow-md shadow-black/20'
               : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'} ${
-              t.id === 'smart' && !disabled && !active ? '!text-cyan-700' : ''}`}
+              t.id === 'smart' && !disabled && !active ? '!text-amber-600' : ''}`}
           >
             {t.icon}
           </button>

@@ -7,7 +7,7 @@ const ACTION = 'flex h-7 w-8 items-center justify-center rounded-md border borde
 
 const SOURCE_BADGE: Record<Source, { text: string; cls: string }> = {
   manual: { text: 'you', cls: 'bg-neutral-300 text-neutral-800' },
-  ai: { text: '✦ AI', cls: 'bg-cyan-500/20 text-cyan-700' },
+  ai: { text: '✦ AI', cls: 'bg-neutral-950 text-yellow-300' },
   ai_edited: { text: '✦ AI · fixed', cls: 'bg-amber-500/20 text-amber-700' },
 }
 
@@ -82,17 +82,17 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
               {/* Action buttons on their own row, big enough to see and hit. */}
               <div className="flex w-full flex-wrap gap-1 pl-4">
                 {a.kind === 'box' && samEnabled && (
-                  <button title="Outline this object exactly with AI" aria-label="Outline exactly" className={`${ACTION} text-cyan-700`}
+                  <button title="Outline this object exactly with AI" aria-label="Outline exactly" className={`${ACTION} text-neutral-900`}
                           onClick={(e) => { e.stopPropagation(); startRefine(a.id, a.geometry) }}>✦</button>
                 )}
                 {alikeEnabled && (
                   <button title="Find more of this here: rescan only this image" aria-label="Find more here"
-                          className={`${ACTION} text-cyan-700`}
+                          className={`${ACTION} text-neutral-900`}
                           onClick={(e) => { e.stopPropagation(); onFindMoreHere(a) }}>⊕</button>
                 )}
                 {alikeEnabled && (
                   <button title="Find every object of this kind in all images" aria-label="Find alike objects"
-                          className={`${ACTION} text-cyan-700`}
+                          className={`${ACTION} text-neutral-900`}
                           onClick={(e) => { e.stopPropagation(); onFindSimilar(a) }}>⧉</button>
                 )}
                 {alikeEnabled && (
