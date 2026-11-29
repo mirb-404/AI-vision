@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import config
 from .db import init_db
-from .routes import ai, annotations, events, export, images, projects, stats
+from .routes import ai, annotations, events, export, images, patterns, projects, stats
 
 
 @asynccontextmanager
@@ -23,7 +23,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for module in (projects, images, annotations, ai, events, stats, export):
+for module in (projects, images, annotations, ai, patterns, events, stats, export):
     app.include_router(module.router)
 
 

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
-import type { AiStatus, Annotation, BoxGeom, Detection, ImageInfo, Label, Mode, PolygonGeom, SimilarResult } from '../api/types'
+import type { AiStatus, Annotation, BoxGeom, Detection, ImageInfo, Label, Mode, Pattern, PolygonGeom, SimilarResult } from '../api/types'
 import { AiSuggestionsToast, AiWorking } from '../components/AiActivity'
 import { AnnotationCanvas } from '../components/AnnotationCanvas'
 import { AnnotationList } from '../components/AnnotationList'
 import { NamePicker } from '../components/NamePicker'
 import { RemoveAiButton } from '../components/RemoveAiButton'
+import { SavedPatterns } from '../components/SavedPatterns'
 import { SimilarSearch, type SimilarState } from '../components/SimilarSearch'
 import { TextSearch } from '../components/TextSearch'
 import { ProposalPanel } from '../components/ProposalPanel'
@@ -47,6 +48,11 @@ export function AnnotatePage() {
   const [autoSuggest, setAutoSuggest] = useState(() => loadSettings(projectId).autoSuggest)
   const [autoAccept, setAutoAccept] = useState(() => loadSettings(projectId).autoAccept)
   const [outlines, setOutlines] = useState(() => loadSettings(projectId).outlines)
+  const [usePatterns, setUsePatterns] = useState(() => loadSettings(projectId).usePatterns)
+  const [patterns, setPatterns] = useState<Pattern[]>([])
+  const [notice, setNotice] = useState<string | null>(null)
+  const usePatternsRef = useRef(usePatterns) // read by the detector run started from an effect
+  useEffect(() => { usePatternsRef.current = usePatterns }, [usePatterns])
   const [expert, setExpert] = useState(() => loadSettings(projectId).expert)
   const [suggested, setSuggested] = useState({ added: 0, review: 0, nonce: 0 })
   /** New shape waiting for the user to name it (the 'What is this?' card). */
@@ -66,7 +72,7 @@ export function AnnotatePage() {
   const savedVersion = useRef(0)
   const segmentSeq = useRef(0)
 
-  const tour = useTour('annotator-tour-annotate-v1', !!image)
+  const tour = useTour('annotator-tour-annotate-v2', !!image)
 
   const samReady = mode === 'ai' && !!aiStatus?.sam.available
   const yoloReady = mode === 'ai' && !!aiStatus?.yolo.available
@@ -373,7 +379,7 @@ export function AnnotatePage() {
     const id = image.id
     setDetecting(true)
     try {
-      const res = await api.detect(id, 0.05, labelsRef.current.map((l) => l.name))
+      const res = await api.detect(id, 0.05, labelsRef.current.map((l) => l.name), usePatternsRef.current)
       if (imageIdRef.current !== id) return // user moved to another image meanwhile
       const marked = useAnnotate.getState().annotations
       const labelIdOf = (name: string) => labelsRef.current.find((l) => l.name.toLowerCase() === name.toLowerCase())?.id ?? null
@@ -387,7 +393,8 @@ export function AnnotatePage() {
       const hasWanted = res.detections.some((d) => wanted.has(d.label.toLowerCase()))
       const otherMin = hasWanted ? OTHER_CLASS_MIN : 0
       const fresh = res.detections
-        .filter((d) => !wanted.size || wanted.has(d.label.toLowerCase()) || d.score >= otherMin)
+        // A saved pattern is the user's own teaching: always offered, whatever the project's labels.
+        .filter((d) => !wanted.size || wanted.has(d.label.toLowerCase()) || d.model === 'pattern' || d.score >= otherMin)
         .filter((d) => !isDuplicate(d.box, labelIdOf(d.label), marked)) // area already marked: not again
         .map((d) => ({ ...d, id: uid() }))
       detectionsRef.current = res.detections
@@ -440,6 +447,42 @@ export function AnnotatePage() {
   const changeAutoSuggest = (on: boolean) => {
     saveSetting(projectId, 'autoSuggest', on)
     setAutoSuggest(on)
+  }
+
+  // ---- saved patterns (★): objects remembered across projects -------------
+  useEffect(() => {
+    api.listPatterns().then(setPatterns).catch(() => setPatterns([]))
+  }, [])
+
+  const changeUsePatterns = (on: boolean) => {
+    saveSetting(projectId, 'usePatterns', on)
+    setUsePatterns(on)
+  }
+
+  const rememberPattern = async (a: Annotation) => {
+    const id = imageIdRef.current
+    const label = labelsRef.current.find((l) => l.id === a.label_id)
+    if (id == null || !label) return
+    try {
+      const saved = await api.createPattern({ image_id: id, label_id: a.label_id,
+        ...(a.kind === 'box' ? { box: a.geometry } : { polygon: a.geometry.points }) })
+      setPatterns((ps) => [...ps, saved])
+      const examples = patterns.filter((p) => p.name.toLowerCase() === saved.name.toLowerCase()).length + 1
+      setNotice(`★ Remembered “${saved.name}” (${examples} example${examples === 1 ? '' : 's'}). ` +
+                'It will be suggested in every project. More examples from other angles make it better.')
+    } catch (e) {
+      setError(`Could not remember it: ${(e as Error).message}`)
+    }
+  }
+
+  const forgetPatterns = async (ids: number[]) => {
+    const name = patterns.find((p) => p.id === ids[0])?.name ?? 'this pattern'
+    if (!window.confirm(`Forget “${name}” in every project? Marks already made stay.`)) return
+    try {
+      await Promise.all(ids.map((pid) => api.deletePattern(pid)))
+    } finally {
+      api.listPatterns().then(setPatterns).catch(() => undefined)
+    }
   }
 
   const changeOutlines = (on: boolean) => {
@@ -705,10 +748,16 @@ export function AnnotatePage() {
           <button data-tour="done" className={btnPrimary} onClick={markDone} disabled={!image}>
             {expert ? 'Mark done ✓' : 'Done, next image ›'}
           </button>
-          <HelpButton onClick={tour.start} />
+          <HelpButton onClick={tour.start} nudge={tour.nudge} />
         </div>
       </header>
 
+      {notice && (
+        <div className="flex items-center justify-between bg-amber-300/40 px-3 py-1.5 text-sm text-neutral-900">
+          <span>{notice}</span>
+          <button className="text-neutral-700 hover:text-neutral-950" onClick={() => setNotice(null)} aria-label="Close">✕</button>
+        </div>
+      )}
       {error && (
         <div className="flex items-center justify-between bg-red-500/10 px-3 py-1.5 text-sm text-red-700">
           <span>{error}</span>
@@ -805,8 +854,13 @@ export function AnnotatePage() {
 
           <div data-tour="annotations">
             <AnnotationList labels={labels} samEnabled={samReady} simple={!expert} alikeEnabled={alikeReady}
-                            onFindSimilar={(a) => imageIdRef.current != null && offerSimilar(imageIdRef.current, a)} />
+                            onFindSimilar={(a) => imageIdRef.current != null && offerSimilar(imageIdRef.current, a)}
+                            onRemember={(a) => void rememberPattern(a)} />
           </div>
+          {alikeReady && (
+            <SavedPatterns patterns={patterns} on={usePatterns} onToggle={changeUsePatterns}
+                           onForget={(ids) => void forgetPatterns(ids)} />
+          )}
 
           {expert && <details className="text-xs text-neutral-600">
             <summary className="cursor-pointer text-neutral-700">Shortcuts</summary>
@@ -855,22 +909,15 @@ function ToolToast({ tool }: { tool: Tool }) {
 }
 
 const ANNOTATE_TOUR: TourStep[] = [
-  { target: 'canvas', title: 'Your image', body: 'Everything you mark shows up right on the picture, with its name in a coloured tag. The AI starts looking for objects as soon as the image opens.' },
-  ...TOOLS.map((t) => ({ target: `tool-${t.id}`, title: `${t.icon}  ${t.label}`, body: `${t.tip} Shortcut: ${t.key}.` })),
-  { target: 'history', title: 'Undo / redo', body: 'Step back or forward through your edits. Ctrl+Z and Ctrl+Y work too.' },
-  { target: 'zoom', title: 'Zoom', body: 'Zoom in and out, or press Fit (F) to see the whole image again.' },
-  { target: 'labels', title: 'Labels', body: 'Pick the label for new shapes. Keys 1-9 choose a label and relabel the selected shape.' },
-  { target: 'autolabel', title: 'Your AI assistant', body: 'The AI checks every image you open. Objects it is sure about are marked for you. When it is unsure it asks: answer Yes or No. A glowing border means it is working.' },
-  { target: 'annotations', title: 'Objects on this image', body: 'Everything marked so far. Fix a name with the menu, remove a mark with ✕, or tap ⧉ so the AI marks every alike object in all images (mark one ball, it finds the others).' },
-  { target: 'expert', title: 'Expert tools', body: 'Need more control? Turn this on for extra drawing tools, label setup, the confidence slider and keyboard shortcuts.' },
-  { target: 'mode', title: 'AI-assisted vs manual', body: 'Manual turns the AI tools off. Time and clicks are logged per mode to measure the effort AI saves.' },
-  { target: 'remove-ai', title: 'Remove AI labels', body: 'Did the AI label things you do not want? This removes everything it added to this image in one go. Labels you made or fixed stay, and Undo brings them back.' },
-  { target: 'text-search', title: 'Find by name', body: 'Type what you are looking for, like “car” or “helmet”. The AI marks every one in all images, also things the auto-label model does not know.' },
-  { target: 'save', title: 'Autosave', body: 'Every change saves by itself. There is no save button to forget.' },
-  { target: 'download', title: 'Download annotated image', body: 'Saves this image as a JPEG with all its annotations drawn on.' },
-  { target: 'done', title: 'Done', body: 'When everything is marked, press this. Your work is saved and the next unfinished image opens.' },
-  { target: 'nav', title: 'Previous / next', body: 'Move between images. The , and . keys do the same.' },
-  { target: 'help', title: 'Replay this tour', body: 'Tap ? (or press ?) any time to see this tutorial again.' },
+  { target: 'canvas', title: 'Your image', body: 'The AI looks for objects as soon as an image opens. Everything marked shows here with its name.' },
+  { target: 'tool-smart', title: '✦ Magic select', body: 'Tap an object and the AI traces its outline. Drag a box for big objects.' },
+  { target: 'tool-box', title: '▭ Box', body: 'Draw a box yourself. A box missed part of the object? Shift + drag over the missing part and the same box grows.' },
+  { target: 'tool-erase', title: '⌫ Eraser', body: 'The AI got most things right? Tap each wrong mark once to delete it. Ctrl+Z brings it back.' },
+  { target: 'autolabel', title: 'AI questions', body: 'When the AI is unsure it asks “Is this a …?”. Answer Yes or No, or Rename when the box is right but the name is wrong.' },
+  { target: 'annotations', title: 'Teach the AI', body: '⧉ finds every alike object in all images. ★ remembers an object for good: it is then suggested in every project, even things the AI has no name for.' },
+  { target: 'patterns', title: '★ Saved patterns', body: 'Everything you taught with ★. Save a few examples from other angles to make it better; ✕ forgets one.' },
+  { target: 'text-search', title: 'Find by name', body: 'Type what you are looking for, like “helmet”. The AI marks every one in all images.' },
+  { target: 'done', title: 'Done', body: 'Everything saves by itself. Press Done for the next unfinished image.' },
 ]
 
 function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, onClear }: {

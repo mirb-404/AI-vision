@@ -26,7 +26,7 @@ export function ProjectPage() {
   const [skipLabeled, setSkipLabeled] = useState(true)
   const [autoBusy, setAutoBusy] = useState(false)
   const [autoResult, setAutoResult] = useState<AutoLabelResult | null>(null)
-  const tour = useTour('annotator-tour-project-v1', project != null)
+  const tour = useTour('annotator-tour-project-v2', project != null)
 
   const refresh = useCallback(async () => {
     try {
@@ -109,7 +109,7 @@ export function ProjectPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <HelpButton onClick={tour.start} />
+          <HelpButton onClick={tour.start} nudge={tour.nudge} />
           <Link data-tour="stats" to={`/projects/${projectId}/stats`} className={btnSecondary}>Effort stats</Link>
           <button data-tour="start" className={btnPrimary} onClick={startLabeling} disabled={!images.length || !labels.length}
                   title={!labels.length ? 'Add at least one label first' : undefined}>
@@ -244,14 +244,11 @@ export function ProjectPage() {
 }
 
 const PROJECT_TOUR: TourStep[] = [
-  { target: 'labels', title: 'Labels', body: 'Create the things you want to mark, in plain words (person, car, helmet, rhino…). The AI suggests boxes for any name, so you can use your own.' },
-  { target: 'session', title: 'Labeling session', body: 'Choose AI-assisted or manual. Time and clicks are logged per mode to measure the effort AI saves.' },
-  { target: 'autolabel-all', title: 'Auto-label all images', body: 'YOLO labels every image at once and saves the boxes. Open an image afterwards to check and fix them.' },
-  { target: 'export', title: 'Export', body: 'Download the dataset as COCO or YOLO (images + labels), or as JPEGs with the annotations drawn on.' },
-  { target: 'upload', title: 'Add images', body: 'Drop images here or choose files. They appear in the grid below.' },
-  { target: 'stats', title: 'Effort stats', body: 'Compare manual and AI-assisted labeling: time per object, clicks and accept rates.' },
-  { target: 'start', title: 'Start labeling', body: 'Opens the editor on the first unfinished image. It has its own tour of every tool.' },
-  { target: 'help', title: 'Replay this tour', body: 'Tap ? any time to see this tutorial again.' },
+  { target: 'labels', title: 'Labels', body: 'Name the things you want to mark, in plain words (person, helmet, rhino…). The AI looks for any name.' },
+  { target: 'upload', title: 'Add images', body: 'Drop images here or choose files.' },
+  { target: 'autolabel-all', title: 'Auto-label all', body: 'The AI labels every image at once. Open an image afterwards to check and fix.' },
+  { target: 'export', title: 'Export', body: 'Download as COCO, YOLO or VOC, or as images with the marks drawn on.' },
+  { target: 'start', title: 'Start labeling', body: 'Opens the editor on the first unfinished image. It has its own short tour.' },
 ]
 
 function ModelBadge({ name, status }: { name: string; status?: { available: boolean; detail: string } }) {

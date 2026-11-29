@@ -7,12 +7,14 @@ const SOURCE_BADGE: Record<Source, { text: string; cls: string }> = {
   ai_edited: { text: '✦ AI · fixed', cls: 'bg-amber-500/20 text-amber-700' },
 }
 
-export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFindSimilar }: {
+export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFindSimilar, onRemember }: {
   labels: Label[]
   samEnabled: boolean
   alikeEnabled: boolean
   simple: boolean
   onFindSimilar: (a: Annotation) => void
+  /** ★: remember this object as a pattern, suggested in every project. */
+  onRemember: (a: Annotation) => void
 }) {
   const { annotations, selectedId, select, update, remove, startRefine } = useAnnotate()
   const colorOf = (id: number) => labels.find((l) => l.id === id)?.color ?? '#94a3b8'
@@ -50,6 +52,11 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
                 <button title="Find every object of this kind in all images" aria-label="Find alike objects"
                         className="text-cyan-700 hover:text-cyan-800"
                         onClick={(e) => { e.stopPropagation(); onFindSimilar(a) }}>⧉</button>
+              )}
+              {alikeEnabled && (
+                <button title="Remember this object: the AI suggests it in every project from now on"
+                        aria-label="Remember as pattern" className="text-amber-600 hover:text-amber-700"
+                        onClick={(e) => { e.stopPropagation(); onRemember(a) }}>★</button>
               )}
               <button title="Delete" className="text-neutral-500 hover:text-red-600"
                       onClick={(e) => { e.stopPropagation(); remove(a.id) }}>✕</button>

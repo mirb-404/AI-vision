@@ -70,12 +70,20 @@ export interface SegmentResult {
   embed_ms: number
 }
 
+/** A saved look of one object ("xbox"), suggested in every project (no training). */
+export interface Pattern {
+  id: number
+  name: string
+  source_project_id: number | null
+  created_at: string
+}
+
 export interface Detection {
   label: string
   class_id: number
   score: number
   box: BoxGeom
-  /** Which detector found it: "yolo" (Open Images), "yolo_coco", "yolo_open" (YOLOE), "owlv2". */
+  /** Which detector found it: "yolo" (Open Images), "yolo_coco", "yolo_open" (YOLOE), "owlv2", "pattern" (a saved pattern). */
   model?: string
 }
 

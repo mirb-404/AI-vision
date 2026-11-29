@@ -90,6 +90,7 @@ Data (SQLite DB and uploaded images) goes to `./data/`. Change the location with
    - **Grow a mark**: Shift + drag a box over a part a mark missed (e.g. the top of a building). The mark grows to cover it; outlines are traced again.
    - **No double marks**: the AI never marks an area that is already marked (same object under any label, or a piece of an object already marked with that label).
    - **One pixel, one object**: an AI outline never takes pixels another outline already owns, so a horse traced around its rider comes back without the rider. Suggestions are traced smallest first (the rider before the horse).
+   - **★ Saved patterns**: tap ★ on a marked object and the AI remembers how it looks (its OWLv2 query embedding, no training). From then on it is suggested in every project, also objects no detector has a class for ("xbox"). Several examples per name; switch off per project, ✕ forgets one.
 5. Click **Mark done**, which moves you to the next image. Annotations autosave.
 6. Optional: **Auto-label all images** on the project page runs YOLO over every image and saves the boxes as AI annotations. By default it skips images that already have annotations.
 7. Export from the project page: COCO, YOLO or Pascal VOC zips (images plus labels), or **Annotated images** (JPEGs with the labels drawn on). **Label these next** asks the AI which new images it is least sure about (label those first before fine-tuning).

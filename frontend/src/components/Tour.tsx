@@ -168,42 +168,62 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
   )
 }
 
-/** Open state for a tour; opens by itself on the first visit (remembered per key in localStorage). */
-export function useTour(storageKey: string, ready: boolean) {
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!ready) return
-    let seen = false
+/** "Seen" flag in localStorage; storage blocked counts as seen (no nudging that cannot go away). */
+export function useSeen(storageKey: string) {
+  const [seen, setSeenState] = useState(() => {
     try {
-      seen = localStorage.getItem(storageKey) === '1'
+      return localStorage.getItem(storageKey) === '1'
     } catch {
-      /* storage blocked: just don't auto-open */
-      seen = true
+      return true
     }
-    if (!seen) {
-      const id = window.setTimeout(() => setOpen(true), 400)
-      return () => window.clearTimeout(id)
-    }
-  }, [storageKey, ready])
-
-  const close = useCallback(() => {
-    setOpen(false)
+  })
+  const markSeen = useCallback(() => {
+    setSeenState(true)
     try {
       localStorage.setItem(storageKey, '1')
     } catch {
       /* ignore */
     }
   }, [storageKey])
-
-  return { open, start: () => setOpen(true), close }
+  return { seen, markSeen }
 }
 
-/** Round "?" button that restarts a tour. */
-export function HelpButton({ onClick }: { onClick: () => void }) {
+/**
+ * Open state for a tour. It never opens by itself: until the tour has been seen once, a bouncing
+ * arrow points at its ? button (`nudge`), and the user starts it when ready.
+ */
+export function useTour(storageKey: string, ready: boolean) {
+  const [open, setOpen] = useState(false)
+  const { seen, markSeen } = useSeen(storageKey)
+  const close = useCallback(() => {
+    setOpen(false)
+    markSeen()
+  }, [markSeen])
+  return { open, start: () => setOpen(true), close, nudge: ready && !seen && !open }
+}
+
+/** Bouncing arrow under a button, pointing up at it, with a short label. Parent must be `relative`. */
+export function NudgeArrow({ text, align = 'center' }: { text: string; align?: 'center' | 'right' }) {
   return (
-    <button data-tour="help" onClick={onClick} title="Show the tutorial" aria-label="Show the tutorial"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-300 text-sm font-semibold text-neutral-700 transition hover:border-neutral-600 hover:text-neutral-900 active:scale-95">
-      ?
-    </button>
+    <span aria-hidden className={`nudge-bob pointer-events-none absolute top-full z-30 mt-1 flex flex-col items-center ${
+      align === 'right' ? 'right-0 items-end' : 'left-1/2 -translate-x-1/2'}`}>
+      <span className={`text-2xl leading-none text-neutral-950 drop-shadow-[0_1px_0_#facc15] ${align === 'right' ? 'mr-1.5' : ''}`}>↑</span>
+      <span className="whitespace-nowrap rounded-full bg-neutral-950 px-2 py-0.5 text-[11px] font-semibold text-yellow-300 shadow">{text}</span>
+    </span>
+  )
+}
+
+/** Round "?" button that starts a tour; `nudge` adds the bouncing arrow until the tour is seen. */
+export function HelpButton({ onClick, nudge = false }: { onClick: () => void; nudge?: boolean }) {
+  return (
+    <span className="relative shrink-0">
+      <button data-tour="help" onClick={onClick} title="Show the tutorial" aria-label="Show the tutorial"
+              className={`flex h-8 w-8 items-center justify-center rounded-full border text-sm font-semibold transition active:scale-95 ${
+                nudge ? 'border-neutral-950 bg-yellow-400 text-neutral-950 ring-4 ring-yellow-400/40'
+                      : 'border-neutral-300 text-neutral-700 hover:border-neutral-600 hover:text-neutral-900'}`}>
+        ?
+      </button>
+      {nudge && <NudgeArrow text="Take the tour" align="right" />}
+    </span>
   )
 }

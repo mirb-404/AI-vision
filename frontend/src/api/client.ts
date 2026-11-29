@@ -1,7 +1,4 @@
-import type {
-  AiStatus, Annotation, AutoLabelResult, BoxGeom, DetectResult, EffortEvent, ImageInfo, ImageStatus, Label,
-  LabelingSession, Mode, NextImagesResult, PolygonGeom, Scorecard, Project, PromptPoint, SegmentResult, SimilarResult, Stats, UploadResult,
-} from './types'
+import type { AiStatus, Annotation, AutoLabelResult, BoxGeom, DetectResult, EffortEvent, ImageInfo, ImageStatus, Label, LabelingSession, Mode, NextImagesResult, Pattern, PolygonGeom, Project, PromptPoint, Scorecard, SegmentResult, SimilarResult, Stats, UploadResult } from './types'
 
 // Relative on purpose: resolves against the page URL, so a proxy prefix
 // such as /user/<name>/proxy/8000/ is kept.
@@ -82,8 +79,13 @@ export const api = {
     request<SimilarResult>(`/images/${imageId}/text-search`, json('POST', body)),
   undoSimilar: (ids: string[]) => request<{ deleted: number }>('/similar/undo', json('POST', { ids })),
   /** YOLO boxes; label names YOLO does not know are searched with OWLv2 (open vocabulary). */
-  detect: (imageId: number, conf = 0.1, names: string[] = []) =>
-    request<DetectResult>(`/images/${imageId}/detect`, json('POST', { conf, names })),
+  detect: (imageId: number, conf = 0.1, names: string[] = [], patterns = true) =>
+    request<DetectResult>(`/images/${imageId}/detect`, json('POST', { conf, names, patterns })),
+  /** Remember a marked object as a pattern named after its label (used in every project). */
+  createPattern: (body: { image_id: number; label_id: number; box?: BoxGeom; polygon?: PolygonGeom['points'] }) =>
+    request<Pattern>('/patterns', json('POST', body)),
+  listPatterns: () => request<Pattern[]>('/patterns'),
+  deletePattern: (id: number) => request<void>(`/patterns/${id}`, { method: 'DELETE' }),
   autoLabelProject: (projectId: number, conf: number, skipLabeled: boolean) =>
     request<AutoLabelResult>(`/projects/${projectId}/auto-label`, json('POST', { conf, skip_labeled: skipLabeled })),
 

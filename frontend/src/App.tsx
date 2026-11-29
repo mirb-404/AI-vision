@@ -1,5 +1,4 @@
 import { Link, Route, Routes, useLocation } from 'react-router'
-import { Intro } from './components/Intro'
 import { AnnotatePage } from './pages/AnnotatePage'
 import { ProjectPage } from './pages/ProjectPage'
 import { ProjectsPage } from './pages/ProjectsPage'
@@ -26,8 +25,6 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export function App() {
   return (
-    <>
-    <Intro />
     <Routes>
       <Route path="/" element={<Shell><ProjectsPage /></Shell>} />
       <Route path="/projects/:projectId" element={<Shell><ProjectPage /></Shell>} />
@@ -36,6 +33,5 @@ export function App() {
       <Route path="/projects/:projectId/annotate/:imageId" element={<AnnotatePage />} />
       <Route path="*" element={<Shell><p className="text-neutral-600">Page not found. <Link className="text-neutral-800 underline underline-offset-4" to="/">Go home</Link></p></Shell>} />
     </Routes>
-    </>
   )
 }

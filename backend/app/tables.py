@@ -70,3 +70,21 @@ class Event(SQLModel, table=True):
     kind: str
     ts: datetime = Field(default_factory=utcnow)
     payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+
+
+class Pattern(SQLModel, table=True):
+    """A saved look of one object ("xbox"), reused in every project without training.
+
+    `embedding` is the OWLv2 query of a marked example (inference/owl.select_query). New images are
+    scored against it like "find alike". `threshold` and `top` come from the example's own image:
+    the cut-off for a match and the example's own score (a perfect match).
+    No foreign keys: a pattern outlives the project or image it came from.
+    """
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(index=True)
+    embedding: list[float] = Field(sa_column=Column(JSON, nullable=False))
+    threshold: float
+    top: float
+    source_project_id: int | None = None
+    source_image_id: int | None = None
+    created_at: datetime = Field(default_factory=utcnow)

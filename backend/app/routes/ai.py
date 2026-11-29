@@ -16,6 +16,7 @@ from ..schemas import (AiStatus, AutoLabelRequest, AutoLabelResponse, DetectRequ
                        SimilarResponse, TextSearchRequest, UndoAiRequest, UndoAiResponse)
 from ..tables import Annotation, Event, Image, Label, utcnow
 from .common import annotation_counts, image_or_404, project_or_404
+from .patterns import pattern_detections
 
 # Same palette as the UI (frontend/src/lib/geometry.ts LABEL_COLORS).
 LABEL_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7",
@@ -115,7 +116,19 @@ def detect(image_id: int, body: DetectRequest, db: Session = Depends(get_session
     extra, ms_owl = open_vocab_detections(image, body.names, {n.lower() for n in yolo.names.values()})
     if ms_owl:
         _log_inference(db, image.project_id, image_id, "owlv2", "detect_text", ms_owl)
-    return DetectResponse(detections=detections + extra, latency_ms=ms + ms_owl)
+    saved, ms_pat = pattern_detections(db, image) if body.patterns else ([], 0.0)
+    if ms_pat:
+        _log_inference(db, image.project_id, image_id, "owlv2", "detect_pattern", ms_pat)
+    if saved:  # a name found by a saved pattern and by a text query: keep the pattern's box
+        extra = [d for d in extra if not any(
+            s["label"].lower() == d["label"].lower() and _box_iou(s["box"], d["box"]) >= 0.5 for s in saved)]
+    return DetectResponse(detections=saved + detections + extra, latency_ms=ms + ms_owl + ms_pat)
+
+
+def _box_iou(a: dict, b: dict) -> float:
+    xa = np.array([a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"]], dtype=np.float32)
+    xb = np.array([b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"]], dtype=np.float32)
+    return float(owl_lib.box_iou(xa[None], xb)[0])
 
 
 @router.post("/projects/{project_id}/auto-label", response_model=AutoLabelResponse)

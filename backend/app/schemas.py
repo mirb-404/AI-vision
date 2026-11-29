@@ -139,6 +139,8 @@ class DetectRequest(BaseModel):
     # Project label names. Names the detector does not know are searched with OWLv2 text queries
     # (open vocabulary), so suggestions also work for custom labels such as "rhino" or "scratch".
     names: list[str] = Field(default_factory=list, max_length=50)
+    # Also look for the user's saved patterns ("xbox" saved in another project).
+    patterns: bool = True
 
 
 class Detection(BaseModel):
@@ -233,6 +235,27 @@ class SimilarRequest(BaseModel):
         if self.box is None and (self.polygon is None or len(self.polygon) < 6 or len(self.polygon) % 2):
             raise ValueError("give a box or a polygon with at least 3 points")
         return self
+
+
+class PatternCreate(BaseModel):
+    """Remember a marked object (box or polygon on an image) as a pattern named after its label."""
+    image_id: int
+    label_id: int
+    box: Box | None = None
+    polygon: list[float] | None = Field(default=None, max_length=20000)
+
+    @model_validator(mode="after")
+    def need_region(self) -> "PatternCreate":
+        if self.box is None and (self.polygon is None or len(self.polygon) < 6 or len(self.polygon) % 2):
+            raise ValueError("give a box or a polygon with at least 3 points")
+        return self
+
+
+class PatternOut(BaseModel):
+    id: int
+    name: str
+    source_project_id: int | None
+    created_at: datetime
 
 
 class ResetRequest(BaseModel):

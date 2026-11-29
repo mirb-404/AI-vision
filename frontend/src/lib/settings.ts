@@ -12,9 +12,11 @@ export interface SessionSettings {
   expert: boolean
   /** AI labels are traced by SAM along the object's edge (true) or kept as boxes (false). */
   outlines: boolean
+  /** Also suggest the user's saved patterns (objects remembered in any project). */
+  usePatterns: boolean
 }
 
-const DEFAULTS: SessionSettings = { mode: 'ai', participant: '', autoSuggest: true, autoAccept: true, expert: false, outlines: true }
+const DEFAULTS: SessionSettings = { mode: 'ai', participant: '', autoSuggest: true, autoAccept: true, expert: false, outlines: true, usePatterns: true }
 
 const key = (projectId: number) => `annotator.settings.${projectId}`
 
@@ -30,6 +32,7 @@ export function loadSettings(projectId: number): SessionSettings {
         autoAccept: parsed.autoAccept !== false,
         expert: parsed.expert === true,
         outlines: parsed.outlines !== false,
+        usePatterns: parsed.usePatterns !== false,
       }
     }
   } catch {
