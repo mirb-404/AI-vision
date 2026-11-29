@@ -490,6 +490,14 @@ export function AnnotatePage() {
     }
   }
 
+  /** ✎ in "Objects on this image": any name; an existing label (any case) is reused, else created. */
+  const renameMark = async (a: Annotation, name: string) => {
+    const id = imageIdRef.current
+    const labelId = await labelFor(name)
+    if (labelId == null || imageIdRef.current !== id) return
+    if (labelId !== a.label_id) store.update(a.id, { label_id: labelId }) // logged as an edit
+  }
+
   const forgetPatterns = async (ids: number[]) => {
     const name = patterns.find((p) => p.id === ids[0])?.name ?? 'this pattern'
     if (!window.confirm(`Forget “${name}” in every project? Marks already made stay.`)) return
@@ -871,7 +879,8 @@ export function AnnotatePage() {
           <div data-tour="annotations">
             <AnnotationList labels={labels} samEnabled={samReady} simple={!expert} alikeEnabled={alikeReady}
                             onFindSimilar={(a) => imageIdRef.current != null && offerSimilar(imageIdRef.current, a)}
-                            onRemember={(a) => void rememberPattern(a)} />
+                            onRemember={(a) => void rememberPattern(a)}
+                            onRename={(a, name) => void renameMark(a, name)} />
           </div>
           {alikeReady && (
             <SavedPatterns patterns={patterns} on={usePatterns} onToggle={changeUsePatterns}

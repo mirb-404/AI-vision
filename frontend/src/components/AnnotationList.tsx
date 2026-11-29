@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Annotation, Label, Source } from '../api/types'
 import { useAnnotate } from '../store/annotate'
 
@@ -7,7 +8,7 @@ const SOURCE_BADGE: Record<Source, { text: string; cls: string }> = {
   ai_edited: { text: '✦ AI · fixed', cls: 'bg-amber-500/20 text-amber-700' },
 }
 
-export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFindSimilar, onRemember }: {
+export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFindSimilar, onRemember, onRename }: {
   labels: Label[]
   samEnabled: boolean
   alikeEnabled: boolean
@@ -15,8 +16,15 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
   onFindSimilar: (a: Annotation) => void
   /** ★: remember this object as a pattern, suggested in every project. */
   onRemember: (a: Annotation) => void
+  /** ✎: give this mark any name; a name that is not a label yet becomes one (the user typed it). */
+  onRename: (a: Annotation, name: string) => void
 }) {
   const { annotations, selectedId, select, update, remove, startRefine } = useAnnotate()
+  const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null)
+  const save = (a: Annotation, text: string) => {
+    setRenaming(null)
+    if (text.trim()) onRename(a, text.trim())
+  }
   const colorOf = (id: number) => labels.find((l) => l.id === id)?.color ?? '#94a3b8'
 
   return (
@@ -29,9 +37,30 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
           {simple ? 'Nothing marked yet. Tap an object with ✦ Magic select, or wait for the AI.' : 'Nothing labeled on this image yet.'}
         </p>
       )}
+      <datalist id="mark-label-names">
+        {labels.map((l) => <option key={l.id} value={l.name} />)}
+      </datalist>
       <ul className="space-y-1">
         {annotations.map((a) => {
           const badge = SOURCE_BADGE[a.source]
+          if (renaming?.id === a.id) {
+            return (
+              <li key={a.id} className="flex items-center gap-1 rounded bg-yellow-400/15 px-1.5 py-1 text-xs">
+                <input autoFocus list="mark-label-names" value={renaming.text} aria-label="New name"
+                       placeholder={`New name (now ${labels.find((l) => l.id === a.label_id)?.name ?? 'unnamed'})`}
+                       onChange={(e) => setRenaming({ id: a.id, text: e.target.value })}
+                       onKeyDown={(e) => {
+                         e.stopPropagation() // typing must not trigger editor shortcuts
+                         if (e.key === 'Enter') save(a, renaming.text)
+                         if (e.key === 'Escape') setRenaming(null)
+                       }}
+                       className="min-w-0 flex-1 rounded border border-neutral-400 bg-white px-1.5 py-0.5 text-neutral-900 outline-none focus:border-neutral-900" />
+                <button className="rounded px-1 text-emerald-600 hover:bg-emerald-400/10 disabled:opacity-40"
+                        disabled={!renaming.text.trim()} onClick={() => save(a, renaming.text)}>✓ Save</button>
+                <button className="rounded px-1 text-neutral-600 hover:bg-neutral-200" onClick={() => setRenaming(null)}>Cancel</button>
+              </li>
+            )
+          }
           return (
             <li key={a.id} onClick={() => { select(a.id); useAnnotate.getState().setTool('select') }}
                 className={`flex cursor-pointer flex-wrap items-center gap-1.5 rounded px-1.5 py-1 text-xs ${
@@ -59,6 +88,9 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
                         aria-label="Remember as pattern" className="text-amber-600 hover:text-amber-700"
                         onClick={(e) => { e.stopPropagation(); onRemember(a) }}>★</button>
               )}
+              <button title="Rename: type any name (a new name becomes a label)" aria-label="Rename"
+                      className="text-neutral-700 hover:text-neutral-950"
+                      onClick={(e) => { e.stopPropagation(); select(a.id); setRenaming({ id: a.id, text: '' }) }}>✎</button>
               <button title="Delete" className="text-neutral-500 hover:text-red-600"
                       onClick={(e) => { e.stopPropagation(); remove(a.id) }}>✕</button>
             </li>
