@@ -17,6 +17,7 @@ A web app for labeling images with AI assistance. Upload images, then draw boxes
 ```
 frontend/   React + TypeScript + Tailwind (Vite), canvas via react-konva
 backend/    FastAPI + SQLite REST API; ONNX inference code in backend/app/inference/
+report_api/ read-only data interface for writing the report (mounted at /report)
 models/     export scripts + weights/ folder (weights are git-ignored, produced on Linux)
 training/   YOLO fine-tuning experiments + data-engine round report
 evaluation/ Magic select (SAM) click benchmark: NoC@85/90, mIoU per click
@@ -108,6 +109,27 @@ The **?** button on the project and editor pages starts a guided tour that spotl
 
 FastAPI docs: `http://localhost:8000/docs` (dev) or `http://localhost:8080/api/...` (docker).
 Main routes: `/api/projects`, `/api/projects/{id}/images`, `/api/images/{id}/annotations`, `/api/images/{id}/segment`, `/api/images/{id}/detect`, `/api/projects/{id}/export?format=dataset|coco|yolo|voc|images` (default `dataset`), `/api/images/{id}/similar`, `/api/images/{id}/text-search`, `/api/projects/{id}/next-images`, `/api/projects/{id}/scorecard`, `/api/projects/{id}/auto-label`, `/api/images/{id}/rendered`, `/api/projects/{id}/stats`, `/api/projects/{id}/events.csv`.
+
+## Report data interface (`report_api/`)
+
+A small read-only API, kept outside the app code, that collects everything needed for writing the
+report: app version, models, projects, images (with links), annotations, effort stats, model
+quality (mAP@0.5, IoU), failure cases, learned rules, saved patterns and the effort log
+(participants anonymised as P1, P2, ...). It is mounted at `/report` in the same process, so
+`./run.sh` starts it and prints its URL. Delete the folder and nothing else changes.
+
+| Endpoint | Content |
+|---|---|
+| `/report/summary.md` | everything in one Markdown page |
+| `/report/overview` | version, models, AI status, totals |
+| `/report/projects`, `/report/projects/{id}` | projects; one project with images, stats, scorecard, learned rules |
+| `/report/projects/{id}/annotations`, `/report/projects/{id}/events` | raw annotations; effort log (`?kind=`) |
+| `/report/patterns` | saved patterns |
+| `/report/images/{id}/side-by-side.jpg` | report figure: original next to the FlowMark annotations, with captions |
+| `/report/projects/{id}/figures.zip` | those figures for a whole project, failure cases first (`?limit=12`) |
+
+Set `REPORT_API_TOKEN=...` before `./run.sh` to require `?token=...` (recommended when the app is
+reachable through a public tunnel).
 
 ## Models and citations
 

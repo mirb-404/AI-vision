@@ -26,6 +26,7 @@
 #   YOLO_OPEN_WEIGHTS=yoloe-11s-seg-pf.pt  third detector merged in -> yolo_open.onnx (YOLOE
 #                                   prompt-free, 4585 classes: names almost anything); "" = off
 #   SAM_MODEL=sam2.1_hiera_tiny
+#   REPORT_API_TOKEN=...  lock the read-only report interface (/report, folder report_api/) with a token
 
 set -euo pipefail
 
@@ -178,8 +179,12 @@ print_urls() {
     echo "               (open the same host you use for JupyterLab; needs jupyter-server-proxy, keep the trailing /)"
   fi
   echo "  VS Code / SSH: forward port ${port}, e.g. ssh -L ${port}:localhost:${port} <host>"
+  [ -d report_api ] && echo "  Report data: http://localhost:${port}/report/summary.md$(report_token_query)"
   echo
 }
+
+# report_api/ (read-only data for writing the report): "?token=..." when REPORT_API_TOKEN is set.
+report_token_query() { [ -n "${REPORT_API_TOKEN:-}" ] && printf '?token=%s' "$REPORT_API_TOKEN"; return 0; }
 
 # ---------------------------------------------------------------- cloudflare tunnel
 # Quick tunnel (no Cloudflare account): gives a random public https://*.trycloudflare.com URL.
@@ -219,6 +224,7 @@ start_tunnel() {
   fi
   echo
   printf '  \033[1;32mPublic URL:  %s/\033[0m\n' "$url"
+  [ -d report_api ] && printf '  Report data: %s/report/summary.md%s\n' "$url" "$(report_token_query)"
   echo "  WARNING: the app has no login. Anyone with this URL can view and change data."
   echo "           Stop with Ctrl+C when done; the URL changes every run. Log: $logf"
   echo

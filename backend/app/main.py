@@ -47,6 +47,18 @@ class UIFiles(StaticFiles):
         return response
 
 
+# Optional read-only reporting interface (repo-root report_api/, kept outside the app). Mounted
+# before the UI so /report is not swallowed by the static files. Missing folder: nothing changes.
+try:
+    import sys
+
+    sys.path.insert(0, str(config.REPO_ROOT))
+    from report_api import install as _install_report_api
+
+    _install_report_api(app)
+except ImportError:
+    pass
+
 # Mounted last so /api routes take precedence. Not present in the docker api
 # image (nginx serves the UI there).
 if config.FRONTEND_DIST.is_dir():
