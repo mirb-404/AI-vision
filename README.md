@@ -111,4 +111,4 @@ Main routes: `/api/projects`, `/api/projects/{id}/images`, `/api/images/{id}/ann
 
 ## Models and citations
 
-See [models/README.md](models/README.md). In short: SAM 2.1 (Apache-2.0), YOLO and YOLOE by Ultralytics (AGPL-3.0), OWLv2 (Apache-2.0), ONNX Runtime (MIT), Hugging Face tokenizers (Apache-2.0). The UI, data model, export and effort logging are written from scratch. No existing annotation tool is forked or wrapped.
+See [models/README.md](models/README.md). In short: SAM 2.1 (Apache-2.0), YOLO and YOLOE by Ultralytics (AGPL-3.0), OWLv2 (Apache-2.0), ONNX Runtime (MIT), Hugging Face tokenizers (Apache-2.0), Geist / Geist Mono fonts by Vercel (SIL OFL 1.1, via Fontsource). The UI, data model, export and effort logging are written from scratch. No existing annotation tool is forked or wrapped.

@@ -9,13 +9,13 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation()
   return (
     <div className="min-h-full">
-      <header className="sticky top-0 z-20 border-b-4 border-yellow-400 bg-neutral-950">
+      <header className="sticky top-0 z-20 border-b-4 border-olive-400 bg-neutral-950">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-white">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-yellow-400 text-sm text-neutral-950">✦</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-olive-400 text-sm text-neutral-950">✦</span>
             AI Annotator
           </Link>
-          <span className="hidden text-xs text-yellow-200/80 sm:inline">AI-assisted image labeling</span>
+          <span className="hidden text-xs text-olive-200/80 sm:inline">AI-assisted image labeling</span>
         </div>
       </header>
       {/* Keyed by path so each page fades in on navigation. */}

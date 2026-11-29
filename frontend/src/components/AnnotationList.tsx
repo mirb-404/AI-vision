@@ -3,11 +3,11 @@ import type { Annotation, Label, Source } from '../api/types'
 import { useAnnotate } from '../store/annotate'
 
 /** Icon button in a mark's action row: 32 x 28 px, bordered, so it is easy to see and to hit. */
-const ACTION = 'flex h-7 w-8 items-center justify-center rounded-md border border-neutral-300 bg-white text-base leading-none hover:border-neutral-900 hover:bg-yellow-100'
+const ACTION = 'flex h-7 w-8 items-center justify-center rounded-md border border-neutral-300 bg-white text-base leading-none hover:border-neutral-900 hover:bg-olive-100'
 
 const SOURCE_BADGE: Record<Source, { text: string; cls: string }> = {
   manual: { text: 'you', cls: 'bg-neutral-300 text-neutral-800' },
-  ai: { text: '✦ AI', cls: 'bg-neutral-950 text-yellow-300' },
+  ai: { text: '✦ AI', cls: 'bg-neutral-950 text-olive-300' },
   ai_edited: { text: '✦ AI · fixed', cls: 'bg-amber-500/20 text-amber-700' },
 }
 
@@ -50,7 +50,7 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
           const badge = SOURCE_BADGE[a.source]
           if (renaming?.id === a.id) {
             return (
-              <li key={a.id} className="flex items-center gap-1 rounded bg-yellow-400/15 px-1.5 py-1 text-xs">
+              <li key={a.id} className="flex items-center gap-1 rounded bg-olive-400/15 px-1.5 py-1 text-xs">
                 <input autoFocus list="mark-label-names" value={renaming.text} aria-label="New name"
                        placeholder={`New name (now ${labels.find((l) => l.id === a.label_id)?.name ?? 'unnamed'})`}
                        onChange={(e) => setRenaming({ id: a.id, text: e.target.value })}

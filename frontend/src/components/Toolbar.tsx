@@ -49,7 +49,7 @@ export function Toolbar({ tool, onTool, smartEnabled, simple, onUndo, onRedo, ca
             disabled={disabled}
             onClick={() => onTool(t.id)}
             className={`${base} ${active
-              ? 'animate-tool-pop bg-neutral-950 text-yellow-400 shadow-md shadow-black/20'
+              ? 'animate-tool-pop bg-neutral-950 text-olive-400 shadow-md shadow-black/20'
               : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'} ${
               t.id === 'smart' && !disabled && !active ? '!text-amber-600' : ''}`}
           >

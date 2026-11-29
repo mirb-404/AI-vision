@@ -72,7 +72,7 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
         const fixes = Object.entries(learned.renames)
         if (!bars && !trusted.length && !fixes.length) return null
         return (
-          <div className="rounded-md border border-neutral-300 bg-yellow-50 px-2 py-1.5 text-[11px] text-neutral-700">
+          <div className="rounded-md border border-neutral-300 bg-olive-50 px-2 py-1.5 text-[11px] text-neutral-700">
             <div className="flex items-center justify-between gap-2 font-semibold text-neutral-900">
               ✦ Learned from your answers
               <button className="font-normal text-neutral-600 underline underline-offset-2 hover:text-neutral-950"
@@ -97,7 +97,7 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
             <label className="block text-xs text-neutral-600">
               Min confidence: <span className="text-neutral-800">{Math.round(confThreshold * 100)}%</span>
               <input type="range" min={0.05} max={0.95} step={0.05} value={confThreshold}
-                     onChange={(e) => setConfThreshold(Number(e.target.value))} className="w-full accent-yellow-400" />
+                     onChange={(e) => setConfThreshold(Number(e.target.value))} className="w-full accent-olive-400" />
             </label>
           )}
           {visible.length > 0 && (
@@ -123,7 +123,7 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
           </datalist>
           <ul className="max-h-48 space-y-1 overflow-y-auto">
             {visible.map((p, i) => renaming?.id === p.id ? (
-              <li key={p.id} className="flex items-center gap-1 rounded bg-yellow-400/15 px-2 py-1 text-xs">
+              <li key={p.id} className="flex items-center gap-1 rounded bg-olive-400/15 px-2 py-1 text-xs">
                 <input autoFocus list="proposal-label-names" value={renaming.text} aria-label={`New name for the ${p.label}`}
                        placeholder={`What is it? (AI said ${p.label})`}
                        onChange={(e) => setRenaming({ id: p.id, text: e.target.value })}
@@ -143,13 +143,13 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
               <li key={p.id} style={{ animationDelay: `${Math.min(i, 12) * 80}ms` }}
                   onClick={() => selectProposal(p.id)}
                   className={`flex animate-fade-up cursor-pointer flex-wrap items-center gap-1.5 rounded px-2 py-1 text-xs ${
-                    p.id === selectedProposalId ? 'bg-yellow-400/15' : 'hover:bg-neutral-200'}`}>
+                    p.id === selectedProposalId ? 'bg-olive-400/15' : 'hover:bg-neutral-200'}`}>
                 <span className="min-w-0 flex-1 break-words" title={p.label}>{simple ? `Is this a ${p.label}?` : p.label}</span>
                 {!simple && <span className="text-neutral-600">{Math.round(p.score * 100)}%</span>}
                 <button className={`${ANSWER} text-emerald-700 hover:border-emerald-600 hover:bg-emerald-50`}
                         title="Yes, keep it (A)" aria-label={`Yes, it is a ${p.label}`}
                         onClick={(e) => { e.stopPropagation(); onAccept([p]) }}>{simple ? '✓ Yes' : '✓'}</button>
-                <button className={`${ANSWER} text-neutral-800 hover:border-neutral-900 hover:bg-yellow-100`}
+                <button className={`${ANSWER} text-neutral-800 hover:border-neutral-900 hover:bg-olive-100`}
                         title="Right box, wrong name: type what it is" aria-label={`Rename the ${p.label}`}
                         onClick={(e) => { e.stopPropagation(); selectProposal(p.id); setRenaming({ id: p.id, text: '' }) }}>
                   {simple ? '✎ Rename' : '✎'}</button>
@@ -185,7 +185,7 @@ function Switch({ on, disabled, onChange, title, hint }: {
       </span>
       <input type="checkbox" role="switch" checked={on} disabled={disabled}
              onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400 ${
+      <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-olive-400 ${
         active ? 'ai-gradient' : 'bg-neutral-300'}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
           active ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />

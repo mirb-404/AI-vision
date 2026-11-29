@@ -26,10 +26,10 @@ export function SavedPatterns({ patterns, on, onToggle, onForget, onRefresh }: {
           ★ Saved patterns ({byName.size})
           <button onClick={onRefresh} title="Refresh: load patterns saved elsewhere. Edits of a marked object re-save its pattern by themselves."
                   aria-label="Refresh saved patterns"
-                  className="flex h-6 w-6 items-center justify-center rounded-md border border-neutral-300 bg-white text-sm font-normal normal-case text-neutral-800 hover:border-neutral-900 hover:bg-yellow-100">⟳</button>
+                  className="flex h-6 w-6 items-center justify-center rounded-md border border-neutral-300 bg-white text-sm font-normal normal-case text-neutral-800 hover:border-neutral-900 hover:bg-olive-100">⟳</button>
         </span>
         <label className="flex cursor-pointer items-center gap-1 font-normal normal-case tracking-normal">
-          <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="accent-yellow-400" />
+          <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="accent-olive-400" />
           use here
         </label>
       </h3>
