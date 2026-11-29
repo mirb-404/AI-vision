@@ -216,7 +216,7 @@ export function HelpButton({ onClick, nudge = false }: { onClick: () => void; nu
     <span className="relative flex shrink-0 items-center">
       {nudge === 'label' && (
         <span aria-hidden className="nudge-side pointer-events-none absolute right-full mr-2 flex items-center gap-1 whitespace-nowrap">
-          <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[11px] font-semibold text-olive-300 shadow">Take the tour</span>
+          <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-xs font-semibold text-olive-300 shadow">Take the tour</span>
           <span className="text-lg leading-none text-neutral-950">→</span>
         </span>
       )}

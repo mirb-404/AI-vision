@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlmodel import Session, select
 
 from ..db import get_session
+from ..evaluation import as_xyxy, detection_map, iou
 from ..tables import Annotation, Event, Image, Label, LabelingSession
 from .common import project_or_404
 
@@ -87,6 +88,48 @@ def project_stats(project_id: int, db: Session = Depends(get_session)):
 AI_SOURCES = ("ai", "ai_edited")
 
 
+def _model_quality(anns, events, labels: dict[int, str], scope: set[int]) -> dict:
+    """mAP@0.5 of the AI's suggestions and mean IoU of accepted ones vs the user's final labels."""
+    final = {a.id: a for a in anns}
+    truths = [{"image_id": a.image_id, "label": labels.get(a.label_id, "?"), "box": b}
+              for a in anns if a.image_id in scope and (b := as_xyxy(a.geometry))]
+    detections, ious = [], []
+    for e in events:
+        p = e.payload or {}
+        if e.kind not in ("proposal_accepted", "proposal_rejected") or e.image_id not in scope:
+            continue
+        box = as_xyxy(p["box"]) if isinstance(p.get("box"), dict) else None
+        if box is None:
+            continue
+        # A renamed suggestion was the AI's name for it, so it is judged under that name.
+        detections.append({"image_id": e.image_id, "label": str(p.get("renamed_from") or p.get("label", "?")),
+                           "score": float(p.get("score") or 0.0), "box": box})
+        if e.kind == "proposal_accepted" and e.annotation_id in final:
+            after = as_xyxy(final[e.annotation_id].geometry)
+            if after:
+                ious.append(iou(box, after))
+    result = detection_map(detections, truths)
+    result["mean_iou"] = sum(ious) / len(ious) if ious else None
+    result["iou_pairs"] = len(ious)
+    return result
+
+
+def _failure_cases(images, anns, removed, scope: set[int], limit: int = 5) -> list[dict]:
+    """Images where the AI did worst: wrong labels the user deleted plus objects the user drew."""
+    rows = []
+    for image in images:
+        if image.id not in scope:
+            continue
+        wrong = sum(1 for e in removed if e.image_id == image.id)
+        missed = sum(1 for a in anns if a.image_id == image.id and a.source not in AI_SOURCES)
+        right = sum(1 for a in anns if a.image_id == image.id and a.source in AI_SOURCES)
+        if wrong + missed:
+            rows.append({"image_id": image.id, "filename": image.filename, "wrong": wrong, "missed": missed,
+                         "right": right})
+    rows.sort(key=lambda r: -(r["wrong"] + r["missed"]))
+    return rows[:limit]
+
+
 def _rates(c: dict[str, int]) -> dict[str, float | int | None]:
     hit = c["ai_kept"] + c["ai_fixed"]
     final = hit + c["hand"]
@@ -147,6 +190,8 @@ def scorecard(project_id: int, download: bool = False, db: Session = Depends(get
             total[k] += c[k]
     effort = project_stats(project_id, db)
     body = {
+        "model_quality": _model_quality(anns, events, labels, scope),
+        "failure_cases": _failure_cases(images, anns, removed, scope),
         "project": project.name,
         "images": len(scope),
         "images_scope": "done" if scope and scope <= done else "all with AI labels",

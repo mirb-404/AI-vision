@@ -236,4 +236,15 @@ export interface Scorecard {
     speed_up_median: number | null
     accept_rate: number | null
   }
+  /** AI suggestions vs the user's final labels (backend app/evaluation.py). */
+  model_quality: {
+    map50: number | null
+    mean_iou: number | null
+    iou_pairs: number
+    suggestions: number
+    truths: number
+    per_label: Record<string, { ap50: number | null; suggestions: number; truths: number }>
+  }
+  /** Images where the AI did worst (wrong labels deleted + objects the user drew). */
+  failure_cases: { image_id: number; filename: string; wrong: number; missed: number; right: number }[]
 }

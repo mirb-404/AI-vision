@@ -75,7 +75,9 @@ export function StatsPage() {
         </table>
       </section>
 
+      {card_ && <ModelQualitySection projectId={projectId} data={card_} />}
       {card_ && <ScorecardSection projectId={projectId} data={card_} />}
+      <ReportChecklist projectId={projectId} stats={stats} data={card_} />
 
       <section className={`${card} overflow-x-auto`}>
         <h2 className="p-3 pb-0 font-medium">Model latency (server-side, ms)</h2>
@@ -140,6 +142,87 @@ function ScorecardSection({ projectId, data }: { projectId: number; data: Scorec
           ))}
         </tbody>
       </table>
+    </section>
+  )
+}
+
+/** Model quality from the app's own log: mAP@0.5 and mean IoU, plus the worst images. */
+function ModelQualitySection({ projectId, data }: { projectId: number; data: Scorecard }) {
+  const q = data.model_quality
+  const labels = Object.entries(q.per_label).filter(([, v]) => v.ap50 != null)
+  return (
+    <section className={`${card} space-y-3 p-4`}>
+      <div>
+        <h2 className="font-medium">Model quality</h2>
+        <p className="max-w-3xl text-xs text-neutral-500">
+          Every AI suggestion (accepted or rejected) against your final, checked labels. mAP@0.5: a suggestion counts as
+          right when it has the same name and overlaps a final label by IoU ≥ 0.5. Mean IoU: how close accepted AI boxes
+          were to the box after your corrections.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Kpi title="mAP@0.5" value={pct(q.map50)} hint={`${q.suggestions} suggestions vs ${q.truths} final labels`} />
+        <Kpi title="Mean IoU (accepted AI boxes)" value={q.mean_iou == null ? '–' : q.mean_iou.toFixed(2)} hint={`${q.iou_pairs} boxes`} />
+        <Kpi title="Images reviewed" value={String(data.images)} hint={data.images_scope} />
+      </div>
+      {labels.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          {labels.map(([name, v]) => (
+            <span key={name} className="rounded-md border border-neutral-300 bg-white px-2 py-1">
+              {name}: AP {pct(v.ap50)} <span className="text-neutral-500">({v.truths})</span>
+            </span>
+          ))}
+        </div>
+      )}
+      <div>
+        <h3 className="text-sm font-medium">Failure cases</h3>
+        {data.failure_cases.length === 0 ? (
+          <p className="text-xs text-neutral-500">None yet: no AI label was deleted and nothing was missed.</p>
+        ) : (
+          <ul className="mt-1 space-y-1 text-sm">
+            {data.failure_cases.map((f) => (
+              <li key={f.image_id} className="flex flex-wrap items-center gap-2">
+                <Link className="underline underline-offset-4 hover:text-neutral-950" to={`/projects/${projectId}/annotate/${f.image_id}`}>
+                  {f.filename}
+                </Link>
+                <span className="text-xs text-neutral-600">{f.wrong} wrong · {f.missed} missed · {f.right} right</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** What the submission asks for, and where this page (or the repo) has it. */
+function ReportChecklist({ projectId, stats, data }: { projectId: number; stats: Stats; data: Scorecard | null }) {
+  const effortReady = stats.per_mode.manual.objects > 0 && stats.per_mode.ai.objects > 0
+  const items: { done: boolean; title: string; where: string }[] = [
+    { done: !!data && data.model_quality.map50 != null, title: 'Model quality (mAP, IoU)', where: 'Model quality above; Magic select clicks: evaluation/noc_benchmark.py' },
+    { done: effortReady, title: 'Effort saved: manual vs assisted', where: 'Label some images in a Manual session and some AI-assisted; table above' },
+    { done: !!data && data.failure_cases.length > 0, title: 'Failure cases', where: 'Failure cases above (open each one for a screenshot)' },
+    { done: true, title: 'Exported dataset with images', where: 'Project page → Export dataset (COCO + YOLO + VOC)' },
+    { done: true, title: 'Reproduce the evaluation', where: 'evaluation/collect_metrics.py bundles stats, scorecard and events' },
+  ]
+  return (
+    <section className={`${card} space-y-2 p-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-medium">Evaluation for the report</h2>
+        <div className="flex gap-2">
+          <a className={btnSecondary} href={api.scorecardUrl(projectId)}>Scorecard (JSON)</a>
+          <a className={btnSecondary} href={api.eventsCsvUrl(projectId)}>Raw events (CSV)</a>
+        </div>
+      </div>
+      <ul className="space-y-1.5 text-sm">
+        {items.map((it) => (
+          <li key={it.title} className="flex gap-2">
+            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${
+              it.done ? 'bg-emerald-600 text-white' : 'border border-neutral-400 text-neutral-400'}`}>{it.done ? '✓' : ''}</span>
+            <span><span className="font-medium">{it.title}</span> <span className="text-neutral-600">· {it.where}</span></span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

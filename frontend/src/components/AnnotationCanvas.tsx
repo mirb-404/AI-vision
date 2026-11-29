@@ -217,7 +217,7 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
 
   const visibleProposals = proposals.filter((p) => p.score >= confThreshold)
   const cursorStyle = tool === 'pan' ? 'grab' : tool === 'select' ? 'default' : tool === 'erase' ? 'pointer' : 'crosshair'
-  const fontSize = 12 * k
+  const fontSize = 13.5 * k
 
   return (
     <div ref={containerRef} className="relative h-full w-full touch-none select-none overflow-hidden bg-neutral-900"
@@ -323,7 +323,7 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
             return (
               <KLabel key={`lt-${a.id}`} x={x} y={y < tagHeight ? y : y - tagHeight} listening={false}>
                 <Tag fill={label?.color ?? '#94a3b8'} cornerRadius={3 * k} opacity={0.9} />
-                <Text text={label?.name ?? '?'} fontSize={fontSize} fontStyle="600" fontFamily="Inter Variable, sans-serif" fill="#fff"
+                <Text text={label?.name ?? '?'} fontSize={fontSize} fontStyle="600" fontFamily="Geist Variable, sans-serif" fill="#fff"
                       padding={3 * k} shadowColor="#000" shadowBlur={2 * k} shadowOpacity={0.6} />
               </KLabel>
             )

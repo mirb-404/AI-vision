@@ -40,6 +40,9 @@ Checklist and material map for the final report (deadline Mon 30 Nov 2026, 23:59
 
 - Median time per object, clicks per object: manual vs AI-assisted (stats page).
 - AI scorecard: kept / fixed / removed / drawn by user, precision, recall per label.
+- Model quality (stats page): mAP@0.5 of the AI's suggestions and mean IoU of accepted AI boxes vs the
+  user's final labels; per-label AP; the failure-case images. Only suggestions logged with their box
+  count (from 29 Nov evening on), so label a fresh set on Datalab for the report.
 - Accept rate of suggestions over a session (should rise as learning kicks in).
 - Model latency per stage (SAM encoder / decoder, YOLO, OWLv2).
 - Backend test suite: 58 tests (`./run.sh test`).

@@ -344,7 +344,7 @@ export function AnnotatePage() {
       const a: Annotation = { id: uid(), kind: 'box', geometry: p.box, label_id: labelId, source: 'ai', score: p.score }
       created.push(a)
       store.removeProposal(p.id)
-      effort.log('proposal_accepted', { score: p.score, label: p.label, class_id: p.class_id, auto, model: p.model,
+      effort.log('proposal_accepted', { score: p.score, label: p.label, class_id: p.class_id, auto, model: p.model, box: p.box,
                                         ...(p.renamedFrom ? { renamed_from: p.renamedFrom } : {}) }, a.id)
     }
     if (!created.length) return

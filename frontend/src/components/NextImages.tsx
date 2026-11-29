@@ -55,7 +55,7 @@ export function NextImages({ projectId, available }: { projectId: number; availa
                 <img src={api.imageUrl(r.image_id)} alt="" loading="lazy" className="h-full w-full object-cover" />
                 <span className="absolute left-1 top-1 rounded bg-neutral-50/80 px-1.5 text-xs text-neutral-800">{i + 1}</span>
               </div>
-              <div className="p-1.5 text-[11px] leading-tight text-neutral-600">{reason(r.detections, r.unsure)}</div>
+              <div className="p-1.5 text-xs leading-tight text-neutral-600">{reason(r.detections, r.unsure)}</div>
             </Link>
           ))}
         </div>

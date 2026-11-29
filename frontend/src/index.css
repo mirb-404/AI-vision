@@ -129,6 +129,11 @@ html, body, #root {
   height: 100%;
 }
 
+/* Larger base size: every rem-based size (text, spacing) scales up 12.5 % (16 px -> 18 px). */
+html {
+  font-size: 112.5%;
+}
+
 body {
   background: #dfe8c0 radial-gradient(rgb(0 0 0 / 0.09) 1px, transparent 1px) 0 0 / 18px 18px fixed;
   color: #171717;

@@ -72,7 +72,7 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
         const fixes = Object.entries(learned.renames)
         if (!bars && !trusted.length && !fixes.length) return null
         return (
-          <div className="rounded-md border border-neutral-300 bg-olive-50 px-2 py-1.5 text-[11px] text-neutral-700">
+          <div className="rounded-md border border-neutral-300 bg-olive-50 px-2 py-1.5 text-xs text-neutral-700">
             <div className="flex items-center justify-between gap-2 font-semibold text-neutral-900">
               ✦ Learned from your answers
               <button className="font-normal text-neutral-600 underline underline-offset-2 hover:text-neutral-950"
@@ -181,7 +181,7 @@ function Switch({ on, disabled, onChange, title, hint }: {
       disabled ? 'opacity-50' : 'cursor-pointer'}`}>
       <span>
         {title}
-        <span className="block text-[11px] text-neutral-500">{hint}</span>
+        <span className="block text-xs text-neutral-500">{hint}</span>
       </span>
       <input type="checkbox" role="switch" checked={on} disabled={disabled}
              onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
