@@ -107,6 +107,6 @@ export const api = {
     request<void>(`/projects/${projectId}/events`, { ...json('POST', { events }), keepalive }),
   stats: (projectId: number) => request<Stats>(`/projects/${projectId}/stats`),
   eventsCsvUrl: (projectId: number) => `${BASE}/projects/${projectId}/events.csv`,
-  exportUrl: (projectId: number, format: 'coco' | 'yolo' | 'voc' | 'images', onlyDone: boolean) =>
+  exportUrl: (projectId: number, format: 'dataset' | 'coco' | 'yolo' | 'voc' | 'images', onlyDone: boolean) =>
     `${BASE}/projects/${projectId}/export?format=${format}&only_done=${onlyDone}`,
 }

@@ -77,7 +77,7 @@ Class names come from the ONNX metadata (`names`).
 and `logit_scale [1, N, 1]`, `pred_boxes [1, N, 4]` (cx, cy, w, h normalised to the square), and
 `objectness [1, N]`. Picking the query from the example box and scoring the patches happen in numpy.
 
-**OWLv2 text:** inputs `input_ids`, `attention_mask [1, 16]` int64 (CLIP tokens of "a photo of a <name>",
+**OWLv2 text:** inputs `input_ids`, `attention_mask [1, 16]` int64 (CLIP tokens of each of 7 prompt templates per name, embeddings averaged,
 padded with id 0), output `text_embeds [1, D]` (normalised in numpy). The backend tokenises with the
 `tokenizers` package and `owlv2_tokenizer.json`; the export script checks that the ids match `transformers`.
 
@@ -88,7 +88,7 @@ padded with id 0), output `text_embeds [1, D]` (normalised in numpy). The backen
 - YOLO26 / YOLO11 / YOLOv8: Ultralytics, AGPL-3.0 (github.com/ultralytics/ultralytics).
 - YOLOE (prompt-free `yoloe-11s-seg-pf`, third detector): Wang et al., *YOLOE: Real-Time Seeing Anything*, arXiv:2503.07465, 2025. Ultralytics implementation, AGPL-3.0. Its built-in vocabulary comes from the Recognize Anything (RAM++) tag list; check the exact source in the Ultralytics docs.
 - Open Images V7 (training data of the main `yolov8s-oiv7` detector): Kuznetsova et al., *The Open Images Dataset V4*, IJCV 2020; annotations CC BY 4.0 (storage.googleapis.com/openimages/web/index.html).
-- OWLv2: Minderer, Gritsenko, Houlsby, *Scaling Open-Vocabulary Object Detection*, NeurIPS 2023. Checkpoint `google/owlv2-base-patch16-ensemble`, Apache-2.0. The image-guided (one-shot) query follows OWL-ViT (Minderer et al., ECCV 2022) and Hugging Face `transformers` (Apache-2.0). Text queries use the CLIP tokenizer via Hugging Face `tokenizers` (Apache-2.0).
+- OWLv2: Minderer, Gritsenko, Houlsby, *Scaling Open-Vocabulary Object Detection*, NeurIPS 2023. Checkpoint `google/owlv2-base-patch16-ensemble`, Apache-2.0. The image-guided (one-shot) query follows OWL-ViT (Minderer et al., ECCV 2022) and Hugging Face `transformers` (Apache-2.0). Text queries use the CLIP tokenizer via Hugging Face `tokenizers` (Apache-2.0). Prompt ensemble and several-example queries follow OWL-ViT (Minderer et al., ECCV 2022, arXiv:2205.06230); the 7 templates are CLIP's (Radford et al., ICML 2021, github.com/openai/CLIP, MIT).
 - samexporter (ONNX export tool only): github.com/vietanhdev/samexporter. Check its license.
 
 Verify each license against the repository's LICENSE file before submission.

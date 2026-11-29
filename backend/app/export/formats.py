@@ -159,3 +159,49 @@ def write_images_zip(zf: zipfile.ZipFile, images: list[Image], labels: list[Labe
         data = render_annotated(images_dir / image.stored_name, image,
                                 annotations.get(image.id, []), by_id)  # type: ignore[arg-type]
         zf.writestr(f"annotated/{Path(export_name(image)).stem}.jpg", data)
+
+
+DATASET_README = """This dataset was exported from AI Annotator: one folder of images, labels in three formats.
+
+images/            the pictures (used by all three formats)
+annotations.json   COCO: boxes AND outlines. The most widely accepted format (Detectron2,
+                   MMDetection, most tools import it). Use this if unsure.
+labels/ data.yaml  YOLO: one .txt per image (class cx cy w h, 0-1). Train with Ultralytics:
+                   yolo detect train data=data.yaml
+voc/Annotations/   Pascal VOC: one .xml per image (boxes), for older tools.
+classes.txt        label names in YOLO class order.
+
+Outlines are kept in COCO only; YOLO and VOC store each mark as its box.
+"""
+
+
+class _ImagesOnce:
+    """Zip writer view used by write_dataset_zip: the format writers each add the images; here every
+    image is stored once under images/ (VOC's JPEGImages/ copy is dropped, its XML points to images/)."""
+
+    def __init__(self, zf: zipfile.ZipFile):
+        self.zf, self.written = zf, set()
+
+    def write(self, src, arcname: str) -> None:
+        if arcname.startswith("JPEGImages/"):
+            return
+        if arcname not in self.written:
+            self.written.add(arcname)
+            self.zf.write(src, arcname)
+
+    def writestr(self, arcname: str, data) -> None:
+        self.zf.writestr(arcname, data)
+
+
+def write_dataset_zip(zf: zipfile.ZipFile, project_name: str, images: list[Image], labels: list[Label],
+                      annotations: dict[int, list[Annotation]], images_dir: Path) -> None:
+    """One download for any training tool: images once, plus COCO, YOLO and Pascal VOC labels."""
+    once = _ImagesOnce(zf)
+    write_coco_zip(once, project_name, images, labels, annotations, images_dir)  # type: ignore[arg-type]
+    write_yolo_zip(once, images, labels, annotations, images_dir)  # type: ignore[arg-type]
+    by_id = {l.id: l for l in labels}
+    for image in images:
+        name = export_name(image)
+        xml = voc_xml(image, name, by_id, annotations.get(image.id, []))  # type: ignore[arg-type]
+        zf.writestr(f"voc/Annotations/{Path(name).stem}.xml", xml.replace("<folder>JPEGImages</folder>", "<folder>images</folder>"))
+    zf.writestr("README.txt", DATASET_README)

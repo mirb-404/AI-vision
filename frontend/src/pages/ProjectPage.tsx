@@ -182,16 +182,17 @@ export function ProjectPage() {
             <input type="checkbox" checked={onlyDone} onChange={(e) => setOnlyDone(e.target.checked)} />
             Only images marked done
           </label>
-          <div className="flex flex-wrap gap-2">
-            <a className={btnSecondary} href={api.exportUrl(projectId, 'coco', onlyDone)}>COCO JSON (.zip)</a>
-            <a className={btnSecondary} href={api.exportUrl(projectId, 'yolo', onlyDone)}>YOLO (.zip)</a>
-            <a className={btnSecondary} href={api.exportUrl(projectId, 'voc', onlyDone)}>Pascal VOC (.zip)</a>
-            <a className={btnSecondary} href={api.exportUrl(projectId, 'images', onlyDone)}>Annotated images (.zip)</a>
-          </div>
+          {/* One download for any training tool; the single formats stay in the API for scripts. */}
+          <a className={`${btnPrimary} w-full justify-center`} href={api.exportUrl(projectId, 'dataset', onlyDone)}>
+            ⇩ Export dataset (.zip)
+          </a>
           <p className="text-xs text-neutral-500">
-            COCO, YOLO and VOC include the images plus labels (COCO keeps polygons; YOLO and VOC use boxes). Annotated images
-            are JPEGs with the labels drawn on.
+            Works with any training tool: the images plus labels in COCO, YOLO and Pascal VOC, and a short README.
           </p>
+          <a className="block text-sm text-neutral-700 underline underline-offset-4 hover:text-neutral-950"
+             href={api.exportUrl(projectId, 'images', onlyDone)}>
+            Download pictures with marks (for reports)
+          </a>
         </section>
 
         <ResetProject projectId={projectId} annotationCount={project?.annotation_count ?? 0}
@@ -247,7 +248,7 @@ const PROJECT_TOUR: TourStep[] = [
   { target: 'labels', title: 'Labels', body: 'Name the things you want to mark, in plain words (person, helmet, rhino…). The AI looks for any name.' },
   { target: 'upload', title: 'Add images', body: 'Drop images here or choose files.' },
   { target: 'autolabel-all', title: 'Auto-label all', body: 'The AI labels every image at once. Open an image afterwards to check and fix.' },
-  { target: 'export', title: 'Export', body: 'Download as COCO, YOLO or VOC, or as images with the marks drawn on.' },
+  { target: 'export', title: 'Export', body: 'One button: a zip that works with any training tool (COCO, YOLO and VOC inside).' },
   { target: 'start', title: 'Start labeling', body: 'Opens the editor on the first unfinished image. It has its own short tour.' },
 ]
 

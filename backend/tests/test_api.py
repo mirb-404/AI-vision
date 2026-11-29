@@ -68,6 +68,20 @@ def test_full_flow(client):
     cls, cx, cy, w, h = line.split()
     assert cls == "0" and abs(float(cx) - 20 / 64) < 1e-5 and abs(float(h) - 20 / 48) < 1e-5
 
+    # Default export: one dataset zip, images once, COCO + YOLO + VOC labels and a README.
+    res = client.get(f"/api/projects/{pid}/export")
+    assert res.status_code == 200 and "_dataset.zip" in res.headers["content-disposition"]
+    zf = zipfile.ZipFile(io.BytesIO(res.content))
+    names = zf.namelist()
+    assert len(names) == len(set(names))  # no file twice
+    images = [n for n in names if n.startswith("images/")]
+    assert len(images) == 1 and not any(n.startswith("JPEGImages/") for n in names)
+    assert {"annotations.json", "data.yaml", "classes.txt", "README.txt"} <= set(names)
+    assert json.loads(zf.read("annotations.json"))["images"][0]["file_name"] == images[0]
+    assert any(n.startswith("labels/") for n in names)
+    voc = [n for n in names if n.startswith("voc/Annotations/")]
+    assert len(voc) == 1 and b"<folder>images</folder>" in zf.read(voc[0])
+
 
 def test_validation(client):
     pid, label_id, image = _setup(client)

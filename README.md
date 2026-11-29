@@ -1,6 +1,6 @@
 # AI Annotator
 
-A web app for labeling images with AI assistance. Upload images, then draw boxes and polygons. **SAM 2.1** turns a click or a box into a mask, and **YOLO** pre-labels boxes that you accept or reject. **OWLv2** finds every object like one you marked, or every object matching a typed name. Labels export as **COCO JSON**, **YOLO** or **Pascal VOC**. Every action is logged, so the app can measure how much time the AI saves compared with manual labeling.
+A web app for labeling images with AI assistance. Upload images, then draw boxes and polygons. **SAM 2.1** turns a click or a box into a mask, and **YOLO** pre-labels boxes that you accept or reject. **OWLv2** finds every object like one you marked, or every object matching a typed name. One **Export** button downloads a dataset zip with **COCO JSON**, **YOLO** and **Pascal VOC** labels, so it works with any training tool. Every action is logged, so the app can measure how much time the AI saves compared with manual labeling.
 
 **General purpose.** The app does not assume a dataset or a domain:
 
@@ -99,7 +99,7 @@ Data (SQLite DB and uploaded images) goes to `./data/`. Change the location with
    - **Suggestion vocabulary**: OWLv2 also looks for ~100 extra names by itself (medical: cell, red blood cell, polyp, lesion, bone…; animals: snow leopard, red panda, penguin…), listed in the editable `backend/app/inference/vocabulary.txt`. Matches are only suggestions; a name becomes a label when the user says Yes. `VOCABULARY_FILE=""` turns it off.
 5. Click **Mark done**, which moves you to the next image. Annotations autosave.
 6. Optional: **Auto-label all images** on the project page runs YOLO over every image and saves the boxes as AI annotations. By default it skips images that already have annotations.
-7. Export from the project page: COCO, YOLO or Pascal VOC zips (images plus labels), or **Annotated images** (JPEGs with the labels drawn on). **Label these next** asks the AI which new images it is least sure about (label those first before fine-tuning).
+7. Export from the project page: one **Export dataset** zip (images once, plus `annotations.json` (COCO, keeps outlines), `labels/` + `data.yaml` (YOLO), `voc/Annotations/` (Pascal VOC) and a README), or **pictures with marks** (JPEGs for reports). **Label these next** asks the AI which new images it is least sure about (label those first before fine-tuning).
 8. **Effort stats** shows seconds and clicks per object for each mode, the speed-up, proposal accept and edit rates, and model latency. The **AI scorecard** compares the AI's labels with your final labels (kept, fixed, removed, drawn by you; precision and recall). You can download the raw event CSV and the scorecard JSON.
 
 The **?** button on the project and editor pages starts a guided tour that spotlights each control. The tour opens by itself on the first visit; press `?` in the editor to replay it.
@@ -107,7 +107,7 @@ The **?** button on the project and editor pages starts a guided tour that spotl
 ## API
 
 FastAPI docs: `http://localhost:8000/docs` (dev) or `http://localhost:8080/api/...` (docker).
-Main routes: `/api/projects`, `/api/projects/{id}/images`, `/api/images/{id}/annotations`, `/api/images/{id}/segment`, `/api/images/{id}/detect`, `/api/projects/{id}/export?format=coco|yolo|voc|images`, `/api/images/{id}/similar`, `/api/images/{id}/text-search`, `/api/projects/{id}/next-images`, `/api/projects/{id}/scorecard`, `/api/projects/{id}/auto-label`, `/api/images/{id}/rendered`, `/api/projects/{id}/stats`, `/api/projects/{id}/events.csv`.
+Main routes: `/api/projects`, `/api/projects/{id}/images`, `/api/images/{id}/annotations`, `/api/images/{id}/segment`, `/api/images/{id}/detect`, `/api/projects/{id}/export?format=dataset|coco|yolo|voc|images` (default `dataset`), `/api/images/{id}/similar`, `/api/images/{id}/text-search`, `/api/projects/{id}/next-images`, `/api/projects/{id}/scorecard`, `/api/projects/{id}/auto-label`, `/api/images/{id}/rendered`, `/api/projects/{id}/stats`, `/api/projects/{id}/events.csv`.
 
 ## Models and citations
 

@@ -12,7 +12,7 @@ from starlette.background import BackgroundTask
 
 from .. import config
 from ..db import get_session
-from ..export.formats import write_coco_zip, write_images_zip, write_voc_zip, write_yolo_zip
+from ..export.formats import write_coco_zip, write_dataset_zip, write_images_zip, write_voc_zip, write_yolo_zip
 from ..tables import Annotation, Image, Label
 from .common import project_or_404
 
@@ -20,8 +20,11 @@ router = APIRouter(prefix="/api", tags=["export"])
 
 
 @router.get("/projects/{project_id}/export")
-def export_project(project_id: int, format: Literal["coco", "yolo", "voc", "images"] = "coco", only_done: bool = False,
-                   db: Session = Depends(get_session)):
+def export_project(project_id: int, format: Literal["dataset", "coco", "yolo", "voc", "images"] = "dataset",
+                   only_done: bool = False, db: Session = Depends(get_session)):
+    """Download the project. "dataset" (default, the UI's Export button): images once plus COCO, YOLO
+    and Pascal VOC labels in one zip, for any training tool. "images": pictures with the marks drawn
+    on. The single formats stay available for scripts."""
     project = project_or_404(db, project_id)
     query = select(Image).where(Image.project_id == project_id)
     if only_done:
@@ -37,7 +40,9 @@ def export_project(project_id: int, format: Literal["coco", "yolo", "voc", "imag
     fd, tmp_path = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
     with zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        if format == "coco":
+        if format == "dataset":
+            write_dataset_zip(zf, project.name, list(images), list(labels), annotations, config.IMAGES_DIR)
+        elif format == "coco":
             write_coco_zip(zf, project.name, list(images), list(labels), annotations, config.IMAGES_DIR)
         elif format == "yolo":
             write_yolo_zip(zf, list(images), list(labels), annotations, config.IMAGES_DIR)
