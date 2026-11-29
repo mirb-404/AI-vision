@@ -76,6 +76,32 @@ def carve(mask: np.ndarray, exclude: list[list[float]]) -> np.ndarray:
     return result
 
 
+def merge_into(mask: np.ndarray, shapes: list[list[float]]) -> np.ndarray:
+    """Add existing outlines to a mask and make the result one piece ("extend a mark").
+
+    The user taps the part a mark missed; SAM traces that part, and the mark's own outline is
+    added here. Pieces that do not touch are joined: first by closing small gaps, and if that is
+    not enough by the convex hull of all pieces, because an outline holds a single piece and the
+    user's intent is one object.
+    """
+    out = mask.astype(bool).copy()
+    for poly in shapes:
+        pts = np.asarray(poly, dtype=np.float64).reshape(-1, 2)
+        if len(pts) >= 3:
+            layer = np.zeros(out.shape, dtype=np.uint8)
+            cv2.fillPoly(layer, [np.round(pts).astype(np.int32)], 1)
+            out |= layer.astype(bool)
+    binary = out.astype(np.uint8)
+    if cv2.connectedComponents(binary, connectivity=8)[0] > 2:  # background + more than one piece
+        k = max(3, int(0.01 * max(out.shape)) | 1)
+        binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        if cv2.connectedComponents(binary, connectivity=8)[0] > 2:
+            contours, _ = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            hull = cv2.convexHull(np.concatenate(contours))
+            cv2.fillPoly(binary, [hull], 1)
+    return binary.astype(bool)
+
+
 def nms(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float) -> list[int]:
     """Greedy non-maximum suppression on xyxy boxes. Returns kept indices."""
     order = scores.argsort()[::-1]

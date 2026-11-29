@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, Image as KImage, Label as KLabel, Layer, Line, Rect, Stage, Tag, Text, Transformer } from 'react-konva'
 import type { BoxGeom, Label, PolygonGeom } from '../api/types'
 import { effort } from '../lib/effort'
-import { boundingBox, clamp, normalizeBox } from '../lib/geometry'
+import { boundingBox, clamp, markAt, normalizeBox } from '../lib/geometry'
 import { useAnnotate } from '../store/annotate'
 
 interface Props {
@@ -171,6 +171,14 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
     }
   }
 
+  // Magic select: double-tap a mark to extend it (then tap the parts it missed).
+  const onDoubleTap = () => {
+    if (tool !== 'smart') return
+    const p = pointer()
+    const target = p && markAt(p.x, p.y, s.annotations)
+    if (target) s.startExtend(target.id) // also clears the two points the double tap just added
+  }
+
   const onStageDragEnd = (e: KonvaEventObject<DragEvent>) => {
     if (e.target === stageRef.current) setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() }))
   }
@@ -227,6 +235,8 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
+        onDblClick={onDoubleTap}
+        onDblTap={onDoubleTap}
         onPointerUp={onPointerUp}
         onContextMenu={(e) => e.evt.preventDefault()}
       >

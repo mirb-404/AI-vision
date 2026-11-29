@@ -80,10 +80,11 @@ class EffortTracker {
     this.resetObject()
   }
 
-  flush(keepalive = false) {
-    if (!this.queue.length || this.projectId == null) return
+  /** Send queued events now. Resolves when the server has them (or the send failed). */
+  flush(keepalive = false): Promise<void> {
+    if (!this.queue.length || this.projectId == null) return Promise.resolve()
     const batch = this.queue.splice(0)
-    api.postEvents(this.projectId, batch, keepalive).catch((err) => {
+    return api.postEvents(this.projectId, batch, keepalive).then(() => undefined, (err) => {
       // Keep events for the next try unless the server rejected them as invalid.
       if (!(err instanceof ApiError && err.status === 422)) this.queue.unshift(...batch)
     })

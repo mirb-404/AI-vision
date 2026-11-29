@@ -118,6 +118,8 @@ class SegmentRequest(BaseModel):
     # Outlines of other marks (flat x, y lists): their pixels are cut out of the result,
     # so one pixel belongs to one object (a rider is not part of the horse).
     exclude: list[list[float]] = Field(default_factory=list, max_length=500)
+    # Outlines merged into the result as one piece: extend a mark with the part it missed.
+    union: list[list[float]] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
     def need_prompt(self) -> "SegmentRequest":

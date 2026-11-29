@@ -95,3 +95,24 @@ def test_carve_is_undone_when_it_would_split_the_object():
     mask[10:50, 0:100] = True
     person = [40, 0, 60, 0, 60, 59, 40, 59]
     assert carve(mask, [person]).sum() == mask.sum()
+
+
+def test_merge_into_extends_a_mark_as_one_piece():
+    from app.inference.postprocess import merge_into
+    # The mark covers the left 70 % of a building; SAM traced the missing right part.
+    missing = np.zeros((100, 100), bool)
+    missing[20:80, 70:95] = True
+    mark = [10, 20, 70, 20, 70, 80, 10, 80]
+    out = merge_into(missing, [mark])
+    assert out[50, 15] and out[50, 90] and out[50, 70]
+    n, _ = __import__("cv2").connectedComponents(out.astype(np.uint8))
+    assert n == 2  # background + one piece
+
+
+def test_merge_into_bridges_pieces_that_do_not_touch():
+    from app.inference.postprocess import merge_into
+    far = np.zeros((100, 100), bool)
+    far[40:60, 80:95] = True
+    out = merge_into(far, [[5, 40, 30, 40, 30, 60, 5, 60]])
+    n, _ = __import__("cv2").connectedComponents(out.astype(np.uint8))
+    assert n == 2 and out[50, 55]  # joined through the gap

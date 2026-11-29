@@ -64,7 +64,7 @@ def segment(image_id: int, body: SegmentRequest, db: Session = Depends(get_sessi
         box = (b.x, b.y, b.x + b.w, b.y + b.h)
     points = [(p.x, p.y, p.label) for p in body.points]
     polygon, score, decode_ms, embed_ms = sam.segment(image_id, config.IMAGES_DIR / image.stored_name, points, box,
-                                                      body.exclude)
+                                                      body.exclude, body.union)
     if embed_ms:
         _log_inference(db, image.project_id, image_id, "sam", "encoder", embed_ms)
     _log_inference(db, image.project_id, image_id, "sam", "decoder", decode_ms)

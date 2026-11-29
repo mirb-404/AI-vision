@@ -15,7 +15,7 @@ export const TOOLS: { id: Tool; key: string; label: string; icon: React.ReactNod
   { id: 'select', key: 'V', label: 'Move / fix', icon: '↖', tip: 'Tap a mark to select it, then drag it, resize it or change its name.' },
   { id: 'box', key: 'B', label: 'Draw box', icon: '▭', tip: 'Drag a rectangle around an object the AI missed.' },
   { id: 'polygon', key: 'P', label: 'Polygon', icon: '⬠', tip: 'Tap points around the outline; tap the first point or press Enter to close.' },
-  { id: 'smart', key: 'S', label: 'Magic select', icon: '✦', tip: 'Tap any object and the AI outlines it for you (SAM).' },
+  { id: 'smart', key: 'S', label: 'Magic select', icon: '✦', tip: 'Tap any object and the AI outlines it for you (SAM). Missed a part? Double-tap the mark, tap the missing part, ✓.' },
   { id: 'erase', key: 'E', label: 'Eraser', icon: EraserIcon, tip: 'Tap any wrong mark to delete it. One tap per mistake; Ctrl+Z brings it back.' },
   { id: 'pan', key: 'H', label: 'Pan', icon: '✋', tip: 'Drag to move around the image. Use + / − or the wheel to zoom.' },
 ]

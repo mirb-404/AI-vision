@@ -11,8 +11,8 @@ def _answer(client, pid, sid, kind, label, score, **extra):
 
 
 def test_best_cutoff_separates_yes_from_no():
-    assert best_cutoff([0.8, 0.9, 0.7], [0.3, 0.4]) == 0.7
-    assert best_cutoff([0.5], [0.6, 0.65]) == 0.5  # mixed: keep the lowest cut that is most right
+    assert 0.4 < best_cutoff([0.8, 0.9, 0.7], [0.3, 0.4]) <= 0.7  # between the highest No and lowest Yes
+    assert best_cutoff([0.5], [0.6, 0.65]) > 0.65  # 2 No above 1 Yes: hiding all is most right
 
 
 def test_project_learns_bars_trust_and_renames(client):
@@ -33,7 +33,7 @@ def test_project_learns_bars_trust_and_renames(client):
         _answer(client, pid, sid, "proposal_accepted", "game controller", s, renamed_from="Remote")
 
     fb = client.get(f"/api/projects/{pid}/feedback").json()
-    assert fb["labels"]["boat"]["min_score"] == 0.8 and not fb["labels"]["boat"]["trusted"]
+    assert 0.45 < fb["labels"]["boat"]["min_score"] <= 0.8 and not fb["labels"]["boat"]["trusted"]
     assert fb["labels"]["person"]["trusted"] and fb["labels"]["person"]["trust_score"] == 0.55
     assert fb["renames"] == {"remote": "game controller"}
     assert "game controller" not in fb["labels"]  # a rename is a name fix, not a score answer
@@ -56,3 +56,7 @@ def test_one_misclick_changes_nothing(client):
     _answer(client, pid, sid, "proposal_accepted", "Remote", 0.5, renamed_from="dog")
     fb = client.get(f"/api/projects/{pid}/feedback").json()
     assert fb["labels"]["dog"]["min_score"] is None and fb["renames"] == {}
+
+
+def test_only_no_answers_hide_everything_up_to_the_highest_no():
+    assert best_cutoff([], [0.4, 0.5, 0.45]) > 0.5

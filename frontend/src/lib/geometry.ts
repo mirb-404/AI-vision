@@ -86,3 +86,33 @@ export function outlinesOver(box: BoxGeom, marks: Annotation[], skipId?: string 
     .filter((a) => a.kind === 'polygon' && a.id !== skipId && boxIou(box, boundingBox(a)) > 0)
     .map((a) => (a.geometry as PolygonGeom).points)
 }
+
+/** Ray-casting point-in-polygon test on a flat [x0, y0, x1, y1, ...] list. */
+function insidePolygon(x: number, y: number, pts: number[]): boolean {
+  let inside = false
+  for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
+    const [xi, yi, xj, yj] = [pts[i], pts[i + 1], pts[j], pts[j + 1]]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/** The mark under a point (the smallest one when marks are nested), or null. */
+export function markAt(x: number, y: number, marks: Annotation[]): Annotation | null {
+  let best: Annotation | null = null
+  let bestArea = Infinity
+  for (const a of marks) {
+    const b = boundingBox(a)
+    if (x < b.x || y < b.y || x > b.x + b.w || y > b.y + b.h) continue
+    if (a.kind === 'polygon' && !insidePolygon(x, y, (a.geometry as PolygonGeom).points)) continue
+    if (b.w * b.h < bestArea) [best, bestArea] = [a, b.w * b.h]
+  }
+  return best
+}
+
+/** A mark's outline as flat points (a box becomes its rectangle). */
+export function outlineOf(a: Annotation): number[] {
+  if (a.kind === 'polygon') return (a.geometry as PolygonGeom).points
+  const g = a.geometry as BoxGeom
+  return [g.x, g.y, g.x + g.w, g.y, g.x + g.w, g.y + g.h, g.x, g.y + g.h]
+}

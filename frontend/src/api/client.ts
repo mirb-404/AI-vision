@@ -67,9 +67,10 @@ export const api = {
 
   aiStatus: () => request<AiStatus>('/ai/status'),
   embed: (imageId: number) => request<{ latency_ms: number; cached: boolean }>(`/images/${imageId}/embed`, { method: 'POST' }),
-  /** SAM outline; `exclude` = other marks' outlines whose pixels are cut out of the result. */
-  segment: (imageId: number, points: PromptPoint[], box: BoxGeom | null, exclude: number[][] = []) =>
-    request<SegmentResult>(`/images/${imageId}/segment`, json('POST', { points, box, exclude })),
+  /** SAM outline; `exclude` = other marks' outlines whose pixels are cut out of the result;
+   *  `union` = outlines merged into it as one piece (extend a mark). */
+  segment: (imageId: number, points: PromptPoint[], box: BoxGeom | null, exclude: number[][] = [], union: number[][] = []) =>
+    request<SegmentResult>(`/images/${imageId}/segment`, json('POST', { points, box, exclude, union })),
   /** Regions in imageId that look like the example (box or polygon) marked on sourceImageId. */
   findSimilar: (imageId: number, body: { source_image_id: number; label_id: number; save: boolean;
                                          box?: BoxGeom; polygon?: PolygonGeom['points']; strictness?: number }) =>

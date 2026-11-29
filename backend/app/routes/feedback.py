@@ -51,7 +51,8 @@ class FeedbackOut(BaseModel):
 def best_cutoff(yes: list[float], no: list[float]) -> float:
     """Score cut-off that classifies the most answers right (Yes >= cut, No < cut).
     Ties go to the lowest such cut, so as few good suggestions as possible are hidden."""
-    candidates = sorted(set(yes + no))
+    # Also a cut just above the highest No: with only No answers, everything up to it is hidden.
+    candidates = sorted(set(yes + no) | ({max(no) + 1e-6} if no else set()))
     best, best_right = 0.0, -1
     for c in candidates:
         right = sum(s >= c for s in yes) + sum(s < c for s in no)

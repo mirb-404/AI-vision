@@ -14,7 +14,7 @@ import { ProposalPanel } from '../components/ProposalPanel'
 import { Toolbar, TOOLS } from '../components/Toolbar'
 import { HelpButton, Tour, useTour, type TourStep } from '../components/Tour'
 import { effort } from '../lib/effort'
-import { boundingBox, boxIou, isDuplicate, nextColor, outlinesOver, uid, unionBox } from '../lib/geometry'
+import { boundingBox, boxIou, isDuplicate, nextColor, outlineOf, outlinesOver, uid, unionBox } from '../lib/geometry'
 import { isAiCleared, isAiScanned, setAiCleared, setAiScanned } from '../lib/aiCleared'
 import { loadSettings, saveSetting } from '../lib/settings'
 import { btnPrimary, btnSecondary, statusStyle } from '../lib/ui'
@@ -210,9 +210,12 @@ export function AnnotatePage() {
     const seq = ++segmentSeq.current
     setSmartBusy(true)
     // Pixels of other outlines are not taken (box prompt only: a click marks one spot).
-    const { annotations: marks, smartReplaceId } = useAnnotate.getState()
+    const { annotations: marks, smartReplaceId, smartExtend } = useAnnotate.getState()
     const exclude = smartBox ? outlinesOver(smartBox, marks, smartReplaceId) : []
-    api.segment(image.id, smartPoints, smartBox, exclude)
+    // Extend mode: the mark being extended is merged into what the taps trace (one piece).
+    const target = smartExtend ? marks.find((m) => m.id === smartReplaceId) : undefined
+    const union = target ? [outlineOf(target)] : []
+    api.segment(image.id, smartPoints, smartBox, exclude, union)
       .then((r) => seq === segmentSeq.current && useAnnotate.getState().setSmartPreview({ polygon: r.polygon, score: r.score }))
       .catch((e) => seq === segmentSeq.current && setError(`SAM: ${e.message}`))
       .finally(() => seq === segmentSeq.current && setSmartBusy(false))
@@ -380,6 +383,25 @@ export function AnnotatePage() {
       store.removeProposal(p.id)
       effort.log('proposal_rejected', { score: p.score, label: p.label, class_id: p.class_id, model: p.model })
     }
+    void learnNow()
+  }
+
+  /**
+   * Apply what the No answers taught straight away, in the background: send the answers, fetch the
+   * new rules, and drop the open suggestions that now fall below their label's bar (no "Look
+   * again" needed). The next run uses the same rules.
+   */
+  const learnNow = async () => {
+    const id = imageIdRef.current
+    await effort.flush()
+    const learned = await api.getFeedback(projectId).catch(() => null)
+    if (!learned || imageIdRef.current !== id) return
+    setFeedback(learned)
+    const { proposals } = useAnnotate.getState()
+    for (const p of proposals) {
+      const bar = learned.labels[p.label.toLowerCase()]?.min_score
+      if (bar != null && p.score < bar) store.removeProposal(p.id)
+    }
   }
 
   /** Run YOLO on the open image. Boxes that overlap an existing annotation are not proposed again. */
@@ -388,6 +410,7 @@ export function AnnotatePage() {
     const id = image.id
     setDetecting(true)
     try {
+      await effort.flush() // the latest Yes / No answers must count for this run
       const [res, learned] = await Promise.all([
         api.detect(id, 0.05, labelsRef.current.map((l) => l.name), usePatternsRef.current),
         api.getFeedback(projectId).catch(() => null), // no rules yet / offline: suggest as before
@@ -870,6 +893,7 @@ export function AnnotatePage() {
           <RemoveAiButton key={image?.id} count={aiLabelCount} onRemove={removeAiLabels} onUndo={undoRemoveAi} />
           <ToolToast tool={tool} />
           <ToolHint tool={tool} smartBusy={smartBusy} embedState={embedState}
+                    extending={store.smartExtend ? labelName(store.annotations.find((x) => x.id === store.smartReplaceId)?.label_id ?? -1) : null}
                     hasPreview={!!store.smartPreview} score={store.smartPreview?.score} onAccept={acceptSmart} onClear={store.clearSmart} />
         </div>
 
@@ -986,7 +1010,7 @@ function ToolToast({ tool }: { tool: Tool }) {
 
 const ANNOTATE_TOUR: TourStep[] = [
   { target: 'canvas', title: 'Your image', body: 'The AI looks for objects as soon as an image opens. Everything marked shows here with its name.' },
-  { target: 'tool-smart', title: '✦ Magic select', body: 'Tap an object and the AI traces its outline. Drag a box for big objects.' },
+  { target: 'tool-smart', title: '✦ Magic select', body: 'Tap an object and the AI traces its outline. A mark missed a part? Double-tap the mark, tap the missing part, then ✓: one mark covers it all.' },
   { target: 'tool-box', title: '▭ Box', body: 'Draw a box yourself. A box missed part of the object? Shift + drag over the missing part and the same box grows.' },
   { target: 'tool-erase', title: 'Eraser', body: 'The AI got most things right? Tap each wrong mark once to delete it. Ctrl+Z brings it back.' },
   { target: 'autolabel', title: 'AI questions', body: 'When the AI is unsure it asks “Is this a …?”. Answer Yes or No, or Rename when the box is right but the name is wrong.' },
@@ -996,8 +1020,10 @@ const ANNOTATE_TOUR: TourStep[] = [
   { target: 'done', title: 'Done', body: 'Everything saves by itself. Press Done for the next unfinished image.' },
 ]
 
-function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, onClear }: {
+function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, onClear, extending }: {
   tool: Tool
+  /** Name of the mark being extended (Magic select, after a double-tap on it). */
+  extending?: string | null
   smartBusy: boolean
   embedState: string
   hasPreview: boolean
@@ -1011,8 +1037,10 @@ function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, on
     <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-md bg-neutral-200/90 px-3 py-1.5 text-xs text-neutral-800 shadow">
       {embedState === 'running' ? 'Getting the image ready…'
         : smartBusy ? 'Outlining…'
+        : extending && !hasPreview ? `Extending “${extending}”: tap the part it missed.`
+        : extending ? `“${extending}” + the tapped part. Tap more parts, or:`
         : hasPreview ? 'Outline wrong? Tap the part that is missing.'
-        : 'Tap any object. AI outlines it for you.'}
+        : 'Tap any object. AI outlines it for you. Double-tap a mark to extend it.'}
       {hasPreview && score != null && <ConfidenceChip score={score} />}
       {hasPreview && (
         <>

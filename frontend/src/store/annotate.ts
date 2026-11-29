@@ -27,6 +27,8 @@ interface AnnotateState {
   smartPreview: { polygon: number[]; score: number } | null
   /** Annotation replaced when the smart preview is accepted ("refine box with SAM"). */
   smartReplaceId: string | null
+  /** Extend mode: the preview is the replaced mark plus the parts the user taps (double-tap a mark). */
+  smartExtend: boolean
 
   proposals: Proposal[]
   selectedProposalId: string | null
@@ -49,6 +51,8 @@ interface AnnotateState {
   setSmartPrompt: (points: PromptPoint[], box: BoxGeom | null) => void
   setSmartPreview: (preview: { polygon: number[]; score: number } | null) => void
   startRefine: (annotationId: string, box: BoxGeom) => void
+  /** Magic select: double-tap a mark, then tap the parts it missed; ✓ merges them into it. */
+  startExtend: (annotationId: string) => void
   clearSmart: () => void
   setProposals: (proposals: Proposal[]) => void
   removeProposal: (id: string) => void
@@ -58,7 +62,7 @@ interface AnnotateState {
 
 const HISTORY_LIMIT = 100
 
-const smartCleared = { smartPoints: [], smartBox: null, smartPreview: null, smartReplaceId: null }
+const smartCleared = { smartPoints: [], smartBox: null, smartPreview: null, smartReplaceId: null, smartExtend: false }
 
 export const useAnnotate = create<AnnotateState>((set, get) => {
   /** Replace annotations and record the previous list for undo. */
@@ -140,7 +144,10 @@ export const useAnnotate = create<AnnotateState>((set, get) => {
     setSmartPreview: (smartPreview) => set({ smartPreview }),
     startRefine: (annotationId, box) =>
       set({ tool: 'smart', draftPolygon: [], smartPoints: [], smartBox: box, smartPreview: null,
-            smartReplaceId: annotationId }),
+            smartReplaceId: annotationId, smartExtend: false }),
+    startExtend: (annotationId) =>
+      set({ tool: 'smart', draftPolygon: [], smartPoints: [], smartBox: null, smartPreview: null,
+            smartReplaceId: annotationId, smartExtend: true, selectedId: annotationId }),
     clearSmart: () => set(smartCleared),
 
     setProposals: (proposals) => set({ proposals, selectedProposalId: null }),

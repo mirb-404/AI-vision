@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image as PILImage
 
 from .onnx_utils import build_feed, make_session, output_dict
-from .postprocess import carve, mask_to_polygon
+from .postprocess import carve, mask_to_polygon, merge_into
 
 INPUT_SIZE = 1024
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -149,9 +149,11 @@ class SamModel:
         points: list[tuple[float, float, int]],
         box: tuple[float, float, float, float] | None,
         exclude: list[list[float]] | None = None,
+        union: list[list[float]] | None = None,
     ) -> tuple[list[float], float, float, float]:
         """Prompt -> polygon. points: (x, y, label 1=fg/0=bg); box: (x1, y1, x2, y2).
         exclude: outlines of other marks; their pixels are cut out of the result (postprocess.carve).
+        union: outlines added to the result as one piece (extend a mark: postprocess.merge_into).
 
         Returns (polygon, predicted IoU score, decoder_ms, encoder_ms).
         """
@@ -159,4 +161,6 @@ class SamModel:
         mask, score, decode_ms = self._decode(feats, h, w, points, box)
         if exclude:
             mask = carve(mask, exclude)
+        if union:
+            mask = merge_into(mask, union)
         return mask_to_polygon(mask), score, decode_ms, embed_ms
