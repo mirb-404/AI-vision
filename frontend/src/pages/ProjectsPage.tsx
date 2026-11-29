@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import type { Project } from '../api/types'
-import { Intro } from '../components/Intro'
-import { NudgeArrow, useSeen } from '../components/Tour'
 import { accentCycle, btnPrimary, card, input } from '../lib/ui'
 
 export function ProjectsPage() {
@@ -11,8 +9,6 @@ export function ProjectsPage() {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
-  const [introOpen, setIntroOpen] = useState(false)
-  const intro = useSeen('annotator-intro-v1') // until watched once, an arrow points at the button
 
   useEffect(() => {
     api.listProjects().then(setProjects).catch((e) => setError(e.message))
@@ -31,20 +27,10 @@ export function ProjectsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Projects</h1>
-          <p className="text-sm text-neutral-600">A project holds images, label classes and their annotations.</p>
-        </div>
-        <span className="relative">
-          <button className={`${btnPrimary} ${intro.seen ? '' : 'ring-4 ring-neutral-950/20'}`}
-                  onClick={() => { setIntroOpen(true); intro.markSeen() }}>
-            ▶ Product intro
-          </button>
-          {!intro.seen && <NudgeArrow text="New here? Start here" align="right" />}
-        </span>
+      <div>
+        <h1 className="text-2xl font-semibold">Projects</h1>
+        <p className="text-sm text-neutral-600">A project holds images, label classes and their annotations.</p>
       </div>
-      <Intro open={introOpen} onClose={() => setIntroOpen(false)} />
 
       <form onSubmit={create} className="flex gap-2">
         <input className={`${input} w-72`} placeholder="New project name" value={name}

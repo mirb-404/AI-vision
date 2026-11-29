@@ -1,21 +1,35 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+const SEEN_KEY = 'intro-seen'
+
+function shouldShow(): boolean {
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+    if (sessionStorage.getItem(SEEN_KEY)) return false
+    sessionStorage.setItem(SEEN_KEY, '1')
+  } catch {
+    // storage blocked (private window): still play it, once per page load
+  }
+  return true
+}
+
 /**
- * Product intro, started from the homepage button: the logo pops in at the centre, then moves
- * left while "AI Annotator" is revealed beside it, then the overlay fades out by itself.
- * Click or Esc skips it.
+ * Splash screen when the app opens (once per browser session): the logo pops in at the centre,
+ * then moves left while "AI Annotator" is revealed beside it, then it fades into the homepage.
+ * Click or Esc skips it; skipped when the system asks for reduced motion.
  */
-export function Intro({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Intro() {
+  const [open, setOpen] = useState(shouldShow)
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open])
+  const onClose = () => setOpen(false)
 
   if (!open) return null
-  // Portal: the page's fade-in transform would otherwise make `fixed` relative to <main>.
   return createPortal(
     <div role="presentation" onClick={onClose}
          onAnimationEnd={(e) => { if (e.target === e.currentTarget) onClose() }}
