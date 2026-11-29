@@ -44,7 +44,7 @@ export function NamePicker({ labels, lastId, onPick, onCancel }: {
                placeholder={ordered.length ? 'Or type a new name…' : 'Type a name, e.g. dog'}
                className="min-w-0 flex-1 rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1.5 text-sm outline-none focus:border-neutral-600" />
         <button type="submit" disabled={!typed && lastId == null}
-                className="rounded-md bg-neutral-950 px-3 text-sm font-medium text-olive-300 disabled:opacity-40">
+                className="rounded-md bg-neutral-950 px-3 text-sm font-medium text-coffee-300 disabled:opacity-40">
           {typed ? 'Add' : 'OK'}
         </button>
       </form>

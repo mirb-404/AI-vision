@@ -1,4 +1,4 @@
-# AI Annotator
+# FlowMark
 
 A web app for labeling images with AI assistance. Upload images, then draw boxes and polygons. **SAM 2.1** turns a click or a box into a mask, and **YOLO** pre-labels boxes that you accept or reject. **OWLv2** finds every object like one you marked, or every object matching a typed name. One **Export** button downloads a dataset zip with **COCO JSON**, **YOLO** and **Pascal VOC** labels, so it works with any training tool. Every action is logged, so the app can measure how much time the AI saves compared with manual labeling.
 
@@ -111,4 +111,4 @@ Main routes: `/api/projects`, `/api/projects/{id}/images`, `/api/images/{id}/ann
 
 ## Models and citations
 
-See [models/README.md](models/README.md). In short: SAM 2.1 (Apache-2.0), YOLO and YOLOE by Ultralytics (AGPL-3.0), OWLv2 (Apache-2.0), ONNX Runtime (MIT), Hugging Face tokenizers (Apache-2.0), Geist / Geist Mono fonts by Vercel (SIL OFL 1.1, via Fontsource). The UI, data model, export and effort logging are written from scratch. No existing annotation tool is forked or wrapped.
+See [models/README.md](models/README.md). In short: SAM 2.1 (Apache-2.0), YOLO and YOLOE by Ultralytics (AGPL-3.0), OWLv2 (Apache-2.0), ONNX Runtime (MIT), Hugging Face tokenizers (Apache-2.0), Archivo (Omnibus-Type) and Fraunces (Undercase Type) fonts (SIL OFL 1.1, via Fontsource). The UI, data model, export and effort logging are written from scratch. No existing annotation tool is forked or wrapped.

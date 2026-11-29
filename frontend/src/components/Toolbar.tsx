@@ -35,7 +35,7 @@ export function Toolbar({ tool, onTool, smartEnabled, simple, onUndo, onRedo, ca
 }) {
   const base = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg transition duration-200 ease-out disabled:opacity-30'
   return (
-    <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b-2 border-neutral-950 bg-white md:border-r-2 px-2 py-1 md:w-14 md:flex-col md:border-b-0 md:border-r md:px-0 md:py-2">
+    <nav className="glass flex shrink-0 items-center gap-1 overflow-x-auto border-b border-coffee-800/10 px-2 py-1 md:w-14 md:flex-col md:border-b-0 md:border-r md:px-0 md:py-2">
       {(simple ? SIMPLE_TOOLS.map((id) => TOOLS.find((t) => t.id === id)!) : TOOLS).map((t) => {
         const disabled = t.id === 'smart' && !smartEnabled
         const active = tool === t.id
@@ -49,7 +49,7 @@ export function Toolbar({ tool, onTool, smartEnabled, simple, onUndo, onRedo, ca
             disabled={disabled}
             onClick={() => onTool(t.id)}
             className={`${base} ${active
-              ? 'animate-tool-pop bg-neutral-950 text-olive-400 shadow-md shadow-black/20'
+              ? 'animate-tool-pop bg-neutral-950 text-coffee-400 shadow-md shadow-black/20'
               : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'} ${
               t.id === 'smart' && !disabled && !active ? '!text-amber-600' : ''}`}
           >

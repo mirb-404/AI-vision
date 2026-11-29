@@ -226,7 +226,7 @@ start_tunnel() {
 
 serve() {
   build_frontend
-  log "Starting AI Annotator (UI + API) on ${HOST}:${PORT}"
+  log "Starting FlowMark (UI + API) on ${HOST}:${PORT}"
   print_urls "$PORT"
   if [ "${TUNNEL:-0}" != 1 ] && [ "${DEMO:-0}" != 1 ]; then
     cd backend

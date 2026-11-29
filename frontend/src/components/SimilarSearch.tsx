@@ -26,7 +26,7 @@ export function SimilarSearch({ state, onFind, onStop, onUndo, onClose, onContin
         <div className="flex items-center gap-3">
           <span className="ai-text text-base">✦</span>
           <span className="min-w-0 flex-1 text-neutral-800">Mark every {name} in all images?</span>
-          <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-olive-300 hover:bg-neutral-800" onClick={onFind}>
+          <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-coffee-300 hover:bg-neutral-800" onClick={onFind}>
             Find all
           </button>
           <button className="text-neutral-500 hover:text-neutral-900" onClick={onClose} aria-label="Not now">✕</button>
@@ -63,7 +63,7 @@ export function SimilarSearch({ state, onFind, onStop, onUndo, onClose, onContin
           <div className="flex justify-end gap-2">
             <button className="rounded-md border border-neutral-400 px-3 py-1 text-neutral-800 hover:bg-neutral-200"
                     onClick={() => onContinue(false)}>Only this image</button>
-            <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-olive-300 hover:bg-neutral-800"
+            <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-coffee-300 hover:bg-neutral-800"
                     onClick={() => onContinue(true)}>
               Looks right: do the other {state.rest} image{state.rest === 1 ? '' : 's'}
             </button>

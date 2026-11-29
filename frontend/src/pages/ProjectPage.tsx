@@ -123,12 +123,12 @@ export function ProjectPage() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <LabelManager projectId={projectId} labels={labels} onChange={refresh} onError={setError} />
 
-        <section data-tour="session" className={`${card} ${accent.black} space-y-3 p-4`}>
+        <section data-tour="session" className={`${card} ${accent.espresso} space-y-3 p-4`}>
           <h2 className="font-medium">Labeling session</h2>
           <div className="flex rounded-md border border-neutral-300 p-0.5 text-sm">
             {(['ai', 'manual'] as Mode[]).map((m) => (
               <button key={m} onClick={() => updateSettings({ ...settings, mode: m })}
-                      className={`flex-1 rounded px-2 py-1 ${settings.mode === m ? 'bg-neutral-950 text-olive-400 shadow-sm' : 'text-neutral-700'}`}>
+                      className={`flex-1 rounded px-2 py-1 ${settings.mode === m ? 'bg-neutral-950 text-coffee-400 shadow-sm' : 'text-neutral-700'}`}>
                 {m === 'ai' ? 'AI-assisted' : 'Manual only'}
               </button>
             ))}
@@ -147,7 +147,7 @@ export function ProjectPage() {
           </div>
         </section>
 
-        <section data-tour="autolabel-all" className={`${card} ${accent.moss} space-y-3 p-4`}>
+        <section data-tour="autolabel-all" className={`${card} ${accent.mocha} space-y-3 p-4`}>
           <h2 className="font-medium">Auto-label all images</h2>
           <p className="text-xs text-neutral-500">
             YOLO labels every image and saves its boxes as annotations (marked AI). Review them in the editor.
@@ -155,7 +155,7 @@ export function ProjectPage() {
           <label className="block text-xs text-neutral-600">
             Min confidence: <span className="font-mono text-neutral-800">{Math.round(autoConf * 100)}%</span>
             <input type="range" min={0.05} max={0.95} step={0.05} value={autoConf}
-                   onChange={(e) => setAutoConf(Number(e.target.value))} className="w-full accent-olive-500" />
+                   onChange={(e) => setAutoConf(Number(e.target.value))} className="w-full accent-coffee-500" />
           </label>
           <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input type="checkbox" checked={skipLabeled} onChange={(e) => setSkipLabeled(e.target.checked)} />
@@ -176,7 +176,7 @@ export function ProjectPage() {
           )}
         </section>
 
-        <section data-tour="export" className={`${card} ${accent.black} space-y-3 p-4`}>
+        <section data-tour="export" className={`${card} ${accent.espresso} space-y-3 p-4`}>
           <h2 className="font-medium">Export</h2>
           <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input type="checkbox" checked={onlyDone} onChange={(e) => setOnlyDone(e.target.checked)} />
@@ -204,7 +204,7 @@ export function ProjectPage() {
         onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); upload(Array.from(e.dataTransfer.files)) }}
-        className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-950 bg-white/70 p-6 text-center ${dragOver ? 'border-neutral-950 bg-white' : ''}`}
+        className={`flex flex-col items-center justify-center gap-2 glass rounded-2xl border-2 border-dashed border-coffee-700/30 p-6 text-center ${dragOver ? 'border-coffee-800 bg-white/80' : ''}`}
       >
         <p className="text-sm text-neutral-700">Drop any images here (JPEG, PNG, WEBP, BMP, TIFF, GIF; 16-bit scans too)</p>
         <button className={btnSecondary} onClick={() => fileInput.current?.click()} disabled={uploading}>
@@ -296,7 +296,7 @@ function LabelManager({ projectId, labels, onChange, onError }: {
   }
 
   return (
-    <section data-tour="labels" className={`${card} ${accent.olive} space-y-3 p-4`}>
+    <section data-tour="labels" className={`${card} ${accent.latte} space-y-3 p-4`}>
       <h2 className="font-medium">Labels</h2>
       <form onSubmit={add} className="flex gap-2">
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)}

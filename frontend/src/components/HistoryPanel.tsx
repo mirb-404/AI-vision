@@ -9,7 +9,7 @@ export function HistoryPanel() {
   const { timeline, annotations, past, future, undo, redo, restore } = useAnnotate()
   const steps = [...timeline].reverse()
   const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  const btn = 'flex h-7 items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 text-xs hover:border-neutral-900 hover:bg-olive-100 disabled:opacity-40'
+  const btn = 'flex h-7 items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 text-xs hover:border-neutral-900 hover:bg-coffee-100 disabled:opacity-40'
 
   return (
     <details className="group text-xs" data-tour="history-panel">
@@ -29,7 +29,7 @@ export function HistoryPanel() {
               <button onClick={() => restore(s.id)} disabled={current}
                       title={current ? 'You are here' : 'Go back to this step (can be undone)'}
                       className={`flex w-full items-center gap-2 rounded-md border px-2 py-1 text-left ${
-                        current ? 'border-neutral-900 bg-olive-100 font-semibold' : 'border-neutral-200 hover:border-neutral-900 hover:bg-olive-50'}`}>
+                        current ? 'border-neutral-900 bg-coffee-100 font-semibold' : 'border-neutral-200 hover:border-neutral-900 hover:bg-coffee-50'}`}>
                 <span className="shrink-0 font-mono text-[0.7rem] text-neutral-500">{time(s.at)}</span>
                 <span className="min-w-0 flex-1 break-words">{s.what}</span>
                 <span className="shrink-0 text-neutral-500">{s.annotations.length}</span>

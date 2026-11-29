@@ -31,7 +31,7 @@ export function NextImages({ projectId, available }: { projectId: number; availa
       : 'AI fairly sure'
 
   return (
-    <section data-tour="next-images" className={`${card} ${accent.olive} space-y-3 p-4`}>
+    <section data-tour="next-images" className={`${card} ${accent.latte} space-y-3 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-medium"><span className="ai-text">✦</span> Label these next</h2>

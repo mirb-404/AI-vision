@@ -20,7 +20,7 @@ interface Props {
 
 type Pt = { x: number; y: number }
 
-const PROPOSAL_COLOR = '#c5d86d' // light olive: stands out on photos
+const PROPOSAL_COLOR = '#f0b48a' // warm latte-orange: stands out on photos
 const SMART_COLOR = '#22d3ee'
 
 export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, onCreate, onCreatePolygon, onGrow }: Props) {
@@ -323,7 +323,7 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
             return (
               <KLabel key={`lt-${a.id}`} x={x} y={y < tagHeight ? y : y - tagHeight} listening={false}>
                 <Tag fill={label?.color ?? '#94a3b8'} cornerRadius={3 * k} opacity={0.9} />
-                <Text text={label?.name ?? '?'} fontSize={fontSize} fontStyle="600" fontFamily="Geist Variable, sans-serif" fill="#fff"
+                <Text text={label?.name ?? '?'} fontSize={fontSize} fontStyle="600" fontFamily="Archivo Variable, sans-serif" fill="#fff"
                       padding={3 * k} shadowColor="#000" shadowBlur={2 * k} shadowOpacity={0.6} />
               </KLabel>
             )
@@ -426,12 +426,12 @@ export function AnnotationCanvas({ imageUrl, imageWidth, imageHeight, labels, on
       </Stage>
 
       <div data-tour="zoom" className="absolute bottom-3 right-3 flex gap-2 text-sm">
-        <span className="rounded bg-neutral-950/80 px-2 py-1.5 text-olive-300">{Math.round(view.scale * 100)}%</span>
+        <span className="rounded bg-neutral-950/80 px-2 py-1.5 text-coffee-300">{Math.round(view.scale * 100)}%</span>
         <button onClick={() => zoom(1 / 1.25)} aria-label="Zoom out"
-                className="rounded bg-neutral-950/80 px-3 py-1.5 text-olive-300 hover:bg-neutral-800">−</button>
+                className="rounded bg-neutral-950/80 px-3 py-1.5 text-coffee-300 hover:bg-neutral-800">−</button>
         <button onClick={() => zoom(1.25)} aria-label="Zoom in"
-                className="rounded bg-neutral-950/80 px-3 py-1.5 text-olive-300 hover:bg-neutral-800">+</button>
-        <button onClick={fit} className="rounded bg-neutral-950/80 px-2 py-1.5 text-olive-300 hover:bg-neutral-800">
+                className="rounded bg-neutral-950/80 px-3 py-1.5 text-coffee-300 hover:bg-neutral-800">+</button>
+        <button onClick={fit} className="rounded bg-neutral-950/80 px-2 py-1.5 text-coffee-300 hover:bg-neutral-800">
           Fit (F)
         </button>
       </div>

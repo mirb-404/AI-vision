@@ -76,7 +76,7 @@ def coco_dict(project_name: str, images: list[Image], labels: list[Label],
             })
             ann_id += 1
     return {
-        "info": {"description": f"{project_name} - exported by AI Annotator",
+        "info": {"description": f"{project_name} - exported by FlowMark",
                  "date_created": datetime.now(timezone.utc).isoformat()},
         "licenses": [],
         "images": coco_images,
@@ -161,7 +161,7 @@ def write_images_zip(zf: zipfile.ZipFile, images: list[Image], labels: list[Labe
         zf.writestr(f"annotated/{Path(export_name(image)).stem}.jpg", data)
 
 
-DATASET_README = """This dataset was exported from AI Annotator: one folder of images, labels in three formats.
+DATASET_README = """This dataset was exported from FlowMark: one folder of images, labels in three formats.
 
 images/            the pictures (used by all three formats)
 annotations.json   COCO: boxes AND outlines. The most widely accepted format (Detectron2,
