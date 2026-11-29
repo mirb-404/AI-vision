@@ -48,3 +48,14 @@ def test_shown_score_maps_cutoff_and_example_to_detector_scale():
     assert shown_score(0.2, 0.2, 0.6) == SCORE_FLOOR
     assert shown_score(0.6, 0.2, 0.6) == 1.0
     assert shown_score(0.1, 0.2, 0.6) == SCORE_FLOOR  # below the cut-off never happens, but stays bounded
+
+
+def test_nested_matches_of_one_name_count_as_one_object():
+    import numpy as np
+    from app.routes.patterns import _same_object
+    controller = np.array([100, 100, 300, 220], dtype=np.float32)
+    button = np.array([250, 120, 280, 150], dtype=np.float32)      # inside the controller
+    half = np.array([100, 100, 210, 220], dtype=np.float32)        # left half of it
+    other = np.array([400, 100, 600, 220], dtype=np.float32)       # a second controller
+    assert _same_object(controller, button) and _same_object(controller, half)
+    assert not _same_object(controller, other)

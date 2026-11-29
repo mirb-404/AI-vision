@@ -34,8 +34,8 @@ export function SavedPatterns({ patterns, on, onToggle, onForget }: {
         <ul className="flex flex-wrap gap-1.5">
           {[...byName.values()].map((group) => (
             <li key={group[0].name.toLowerCase()}
-                className="flex items-center gap-1 rounded-full border border-neutral-300 bg-white py-0.5 pl-2 pr-1 text-xs text-neutral-800">
-              {group[0].name}
+                className="flex max-w-full items-center gap-1 rounded-full border border-neutral-300 bg-white py-0.5 pl-2 pr-1 text-xs text-neutral-800">
+              <span className="min-w-0 break-words" title={group[0].name}>{group[0].name}</span>
               {group.length > 1 && <span className="text-neutral-500">×{group.length}</span>}
               <button className="rounded-full px-1 text-neutral-500 hover:text-red-600" aria-label={`Forget ${group[0].name}`}
                       title={`Forget "${group[0].name}" (all ${group.length} example${group.length === 1 ? '' : 's'}, in every project)`}

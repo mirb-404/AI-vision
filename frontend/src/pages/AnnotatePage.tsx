@@ -392,10 +392,25 @@ export function AnnotatePage() {
       // everything the detector sees, so the AI never goes silent on a new kind of image.
       const hasWanted = res.detections.some((d) => wanted.has(d.label.toLowerCase()))
       const otherMin = hasWanted ? OTHER_CLASS_MIN : 0
-      const fresh = res.detections
+      // One suggestion per object: best score first, and a box on an object already marked or
+      // already suggested (same rule as "no double marks") is dropped. Several detectors and saved
+      // patterns often find one controller many times (whole, half, a button): 10 marks on 1 object.
+      const nameIds = new Map<string, number>()
+      const idOf = (name: string) => {
+        const key = name.toLowerCase()
+        if (!nameIds.has(key)) nameIds.set(key, labelIdOf(name) ?? -1 - nameIds.size) // unknown name: own id
+        return nameIds.get(key)!
+      }
+      const taken: Annotation[] = marked.map((a) => ({ ...a }))
+      const fresh = [...res.detections]
+        .sort((x, y) => y.score - x.score)
         // A saved pattern is the user's own teaching: always offered, whatever the project's labels.
         .filter((d) => !wanted.size || wanted.has(d.label.toLowerCase()) || d.model === 'pattern' || d.score >= otherMin)
-        .filter((d) => !isDuplicate(d.box, labelIdOf(d.label), marked)) // area already marked: not again
+        .filter((d) => {
+          if (isDuplicate(d.box, idOf(d.label), taken)) return false // area already marked or suggested
+          taken.push({ id: '', kind: 'box', geometry: d.box, label_id: idOf(d.label), source: 'ai', score: d.score })
+          return true
+        })
         .map((d) => ({ ...d, id: uid() }))
       detectionsRef.current = res.detections
       store.setProposals(fresh)
@@ -812,10 +827,11 @@ export function AnnotatePage() {
             <div className="flex flex-wrap gap-1.5">
               {labels.map((l, i) => (
                 <button key={l.id} onClick={() => store.setActiveLabel(l.id)}
-                        className={`flex items-center gap-1.5 rounded border px-2 py-1 text-xs ${
+                        title={l.name}
+                        className={`flex max-w-full items-center gap-1.5 rounded border px-2 py-1 text-left text-xs ${
                           activeLabelId === l.id ? 'border-neutral-800 bg-neutral-200' : 'border-neutral-300'}`}>
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: l.color }} />
-                  {l.name}
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: l.color }} />
+                  <span className="min-w-0 break-words">{l.name}</span>
                   {i < 9 && <span className="text-neutral-500">{i + 1}</span>}
                 </button>
               ))}

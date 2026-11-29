@@ -120,7 +120,7 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
                   onClick={() => selectProposal(p.id)}
                   className={`flex animate-fade-up cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs ${
                     p.id === selectedProposalId ? 'bg-yellow-400/15' : 'hover:bg-neutral-200'}`}>
-                <span className="flex-1 truncate">{simple ? `Is this a ${p.label}?` : p.label}</span>
+                <span className="min-w-0 flex-1 break-words" title={p.label}>{simple ? `Is this a ${p.label}?` : p.label}</span>
                 {!simple && <span className="text-neutral-600">{Math.round(p.score * 100)}%</span>}
                 <button className="rounded px-1 text-emerald-600 hover:bg-emerald-400/10 hover:text-emerald-700"
                         title="Yes, keep it (A)" aria-label={`Yes, it is a ${p.label}`}

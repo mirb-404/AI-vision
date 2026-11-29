@@ -34,12 +34,13 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
           const badge = SOURCE_BADGE[a.source]
           return (
             <li key={a.id} onClick={() => { select(a.id); useAnnotate.getState().setTool('select') }}
-                className={`flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-xs ${
+                className={`flex cursor-pointer flex-wrap items-center gap-1.5 rounded px-1.5 py-1 text-xs ${
                   a.id === selectedId ? 'bg-neutral-200 ring-1 ring-neutral-400' : 'hover:bg-neutral-100'}`}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: colorOf(a.label_id) }} />
-              <select value={a.label_id} onClick={(e) => e.stopPropagation()}
+              {/* Long names: the select keeps a usable width and the buttons wrap to the next line. */}
+              <select value={a.label_id} onClick={(e) => e.stopPropagation()} title={labels.find((l) => l.id === a.label_id)?.name}
                       onChange={(e) => update(a.id, { label_id: Number(e.target.value) })}
-                      className="min-w-0 flex-1 rounded border border-neutral-300 bg-neutral-100 px-1 py-0.5">
+                      className="min-w-[8rem] max-w-full flex-1 truncate rounded border border-neutral-300 bg-neutral-100 px-1 py-0.5">
                 {labels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
               {!simple && <span className="text-neutral-500">{a.kind === 'box' ? '▭' : '⬠'}</span>}

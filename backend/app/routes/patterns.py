@@ -20,7 +20,8 @@ from .common import image_or_404
 router = APIRouter(prefix="/api", tags=["patterns"])
 
 SAVE_STRICTNESS = 0.4  # a bit looser than find alike's default: other images differ more than the example's own
-SAME_MATCH_IOU = 0.5   # two examples of one pattern finding the same object: keep the better match
+SAME_MATCH_IOU = 0.5   # two matches of one name on the same object: keep the better one
+SAME_MATCH_INSIDE = 0.6  # ...also when one lies mostly inside the other (a button inside the controller)
 SCORE_FLOOR = 0.4      # score shown at the match cut-off; a match as good as the example shows 1.0
 
 
@@ -85,6 +86,18 @@ def shown_score(score: float, threshold: float, top: float) -> float:
     return float(SCORE_FLOOR + (1.0 - SCORE_FLOOR) * np.clip(frac, 0.0, 1.0))
 
 
+def _same_object(a: np.ndarray, b: np.ndarray) -> bool:
+    """Same rule as "no double marks" (routes/ai.is_duplicate) for two boxes of one name."""
+    if float(owl_lib.box_iou(a[None], b)[0]) >= SAME_MATCH_IOU:
+        return True
+    iw = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    ih = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = iw * ih
+    area_a = max(float((a[2] - a[0]) * (a[3] - a[1])), 1e-6)
+    area_b = max(float((b[2] - b[0]) * (b[3] - b[1])), 1e-6)
+    return inter / area_a >= SAME_MATCH_INSIDE or inter / area_b >= SAME_MATCH_INSIDE
+
+
 def pattern_detections(db: Session, image: Image) -> tuple[list[dict], float]:
     """Boxes of saved patterns in this image, as detector suggestions (model "pattern").
 
@@ -114,9 +127,8 @@ def pattern_detections(db: Session, image: Image) -> tuple[list[dict], float]:
             found.append((group[0].name, xyxy, shown_score(score, threshold, top)))
     found.sort(key=lambda f: -f[2])
     kept: list[tuple[str, np.ndarray, float]] = []
-    for name, xyxy, score in found:  # one box per object and name, even with several examples saved
-        if any(k[0].lower() == name.lower() and float(owl_lib.box_iou(k[1][None], xyxy)[0]) >= SAME_MATCH_IOU
-               for k in kept):
+    for name, xyxy, score in found:  # one box per object and name: no 10 marks on one controller
+        if any(k[0].lower() == name.lower() and _same_object(k[1], xyxy) for k in kept):
             continue
         kept.append((name, xyxy, score))
     out = []
