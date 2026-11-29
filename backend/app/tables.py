@@ -87,4 +87,8 @@ class Pattern(SQLModel, table=True):
     top: float
     source_project_id: int | None = None
     source_image_id: int | None = None
+    # The mark it was saved from: when that mark is moved, resized or renamed, the pattern is
+    # saved again from it (routes/patterns.refresh_for_image). box = its xyxy at saving time.
+    annotation_id: str | None = Field(default=None, index=True)
+    box: list[float] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
     created_at: datetime = Field(default_factory=utcnow)

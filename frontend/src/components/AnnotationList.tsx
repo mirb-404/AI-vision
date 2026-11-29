@@ -2,13 +2,16 @@ import { useState } from 'react'
 import type { Annotation, Label, Source } from '../api/types'
 import { useAnnotate } from '../store/annotate'
 
+/** Icon button in a mark's action row: 32 x 28 px, bordered, so it is easy to see and to hit. */
+const ACTION = 'flex h-7 w-8 items-center justify-center rounded-md border border-neutral-300 bg-white text-base leading-none hover:border-neutral-900 hover:bg-yellow-100'
+
 const SOURCE_BADGE: Record<Source, { text: string; cls: string }> = {
   manual: { text: 'you', cls: 'bg-neutral-300 text-neutral-800' },
   ai: { text: '✦ AI', cls: 'bg-cyan-500/20 text-cyan-700' },
   ai_edited: { text: '✦ AI · fixed', cls: 'bg-amber-500/20 text-amber-700' },
 }
 
-export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFindSimilar, onRemember, onRename }: {
+export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFindSimilar, onRemember, onRename, onFindMoreHere }: {
   labels: Label[]
   samEnabled: boolean
   alikeEnabled: boolean
@@ -18,6 +21,8 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
   onRemember: (a: Annotation) => void
   /** ✎: give this mark any name; a name that is not a label yet becomes one (the user typed it). */
   onRename: (a: Annotation, name: string) => void
+  /** ⊕: rescan only this image for more of this exact object. */
+  onFindMoreHere: (a: Annotation) => void
 }) {
   const { annotations, selectedId, select, update, remove, startRefine } = useAnnotate()
   const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null)
@@ -74,25 +79,33 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
               </select>
               {!simple && <span className="text-neutral-500">{a.kind === 'box' ? '▭' : '⬠'}</span>}
               <span className={`rounded px-1 py-0.5 ${badge.cls}`}>{badge.text}</span>
-              {a.kind === 'box' && samEnabled && (
-                <button title="Outline this object exactly with AI" className="text-cyan-700 hover:text-cyan-800"
-                        onClick={(e) => { e.stopPropagation(); startRefine(a.id, a.geometry) }}>✦</button>
-              )}
-              {alikeEnabled && (
-                <button title="Find every object of this kind in all images" aria-label="Find alike objects"
-                        className="text-cyan-700 hover:text-cyan-800"
-                        onClick={(e) => { e.stopPropagation(); onFindSimilar(a) }}>⧉</button>
-              )}
-              {alikeEnabled && (
-                <button title="Remember this object: the AI suggests it in every project from now on"
-                        aria-label="Remember as pattern" className="text-amber-600 hover:text-amber-700"
-                        onClick={(e) => { e.stopPropagation(); onRemember(a) }}>★</button>
-              )}
-              <button title="Rename: type any name (a new name becomes a label)" aria-label="Rename"
-                      className="text-neutral-700 hover:text-neutral-950"
-                      onClick={(e) => { e.stopPropagation(); select(a.id); setRenaming({ id: a.id, text: '' }) }}>✎</button>
-              <button title="Delete" className="text-neutral-500 hover:text-red-600"
-                      onClick={(e) => { e.stopPropagation(); remove(a.id) }}>✕</button>
+              {/* Action buttons on their own row, big enough to see and hit. */}
+              <div className="flex w-full flex-wrap gap-1 pl-4">
+                {a.kind === 'box' && samEnabled && (
+                  <button title="Outline this object exactly with AI" aria-label="Outline exactly" className={`${ACTION} text-cyan-700`}
+                          onClick={(e) => { e.stopPropagation(); startRefine(a.id, a.geometry) }}>✦</button>
+                )}
+                {alikeEnabled && (
+                  <button title="Find more of this here: rescan only this image" aria-label="Find more here"
+                          className={`${ACTION} text-cyan-700`}
+                          onClick={(e) => { e.stopPropagation(); onFindMoreHere(a) }}>⊕</button>
+                )}
+                {alikeEnabled && (
+                  <button title="Find every object of this kind in all images" aria-label="Find alike objects"
+                          className={`${ACTION} text-cyan-700`}
+                          onClick={(e) => { e.stopPropagation(); onFindSimilar(a) }}>⧉</button>
+                )}
+                {alikeEnabled && (
+                  <button title="Remember this object: the AI suggests it in every project from now on"
+                          aria-label="Remember as pattern" className={`${ACTION} text-amber-600`}
+                          onClick={(e) => { e.stopPropagation(); onRemember(a) }}>★</button>
+                )}
+                <button title="Rename: type any name (a new name becomes a label)" aria-label="Rename"
+                        className={`${ACTION} text-neutral-800`}
+                        onClick={(e) => { e.stopPropagation(); select(a.id); setRenaming({ id: a.id, text: '' }) }}>✎</button>
+                <button title="Delete" aria-label="Delete" className={`${ACTION} text-neutral-600 hover:!border-red-500 hover:!text-red-600`}
+                        onClick={(e) => { e.stopPropagation(); remove(a.id) }}>✕</button>
+              </div>
             </li>
           )
         })}

@@ -245,6 +245,9 @@ class PatternCreate(BaseModel):
     label_id: int
     box: Box | None = None
     polygon: list[float] | None = Field(default=None, max_length=20000)
+    # The mark it comes from: the pattern follows later edits of that mark. Saving the same mark
+    # again updates its pattern instead of adding a second one.
+    annotation_id: str | None = Field(default=None, max_length=64)
 
     @model_validator(mode="after")
     def need_region(self) -> "PatternCreate":
@@ -257,6 +260,7 @@ class PatternOut(BaseModel):
     id: int
     name: str
     source_project_id: int | None
+    annotation_id: str | None = None
     created_at: datetime
 
 

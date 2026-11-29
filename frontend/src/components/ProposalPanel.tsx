@@ -118,18 +118,18 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
             ) : (
               <li key={p.id} style={{ animationDelay: `${Math.min(i, 12) * 80}ms` }}
                   onClick={() => selectProposal(p.id)}
-                  className={`flex animate-fade-up cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs ${
+                  className={`flex animate-fade-up cursor-pointer flex-wrap items-center gap-1.5 rounded px-2 py-1 text-xs ${
                     p.id === selectedProposalId ? 'bg-yellow-400/15' : 'hover:bg-neutral-200'}`}>
                 <span className="min-w-0 flex-1 break-words" title={p.label}>{simple ? `Is this a ${p.label}?` : p.label}</span>
                 {!simple && <span className="text-neutral-600">{Math.round(p.score * 100)}%</span>}
-                <button className="rounded px-1 text-emerald-600 hover:bg-emerald-400/10 hover:text-emerald-700"
+                <button className={`${ANSWER} text-emerald-700 hover:border-emerald-600 hover:bg-emerald-50`}
                         title="Yes, keep it (A)" aria-label={`Yes, it is a ${p.label}`}
                         onClick={(e) => { e.stopPropagation(); onAccept([p]) }}>{simple ? '✓ Yes' : '✓'}</button>
-                <button className="rounded px-1 text-neutral-700 hover:bg-yellow-400/20 hover:text-neutral-950"
+                <button className={`${ANSWER} text-neutral-800 hover:border-neutral-900 hover:bg-yellow-100`}
                         title="Right box, wrong name: type what it is" aria-label={`Rename the ${p.label}`}
                         onClick={(e) => { e.stopPropagation(); selectProposal(p.id); setRenaming({ id: p.id, text: '' }) }}>
                   {simple ? '✎ Rename' : '✎'}</button>
-                <button className="rounded px-1 text-red-600 hover:bg-red-400/10 hover:text-red-700"
+                <button className={`${ANSWER} text-red-600 hover:border-red-500 hover:bg-red-50`}
                         title="No, remove it (Del)" aria-label="No, remove it"
                         onClick={(e) => { e.stopPropagation(); onReject([p]) }}>{simple ? '✕ No' : '✕'}</button>
               </li>
@@ -140,6 +140,9 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
     </section>
   )
 }
+
+/** Answer button of an "Is this a …?" question: bordered, 28 px tall, easy to see and to hit. */
+const ANSWER = 'flex h-7 shrink-0 items-center rounded-md border border-neutral-300 bg-white px-1.5 text-xs font-medium'
 
 function Switch({ on, disabled, onChange, title, hint }: {
   on: boolean

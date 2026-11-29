@@ -59,3 +59,56 @@ def test_nested_matches_of_one_name_count_as_one_object():
     other = np.array([400, 100, 600, 220], dtype=np.float32)       # a second controller
     assert _same_object(controller, button) and _same_object(controller, half)
     assert not _same_object(controller, other)
+
+
+def test_pattern_follows_edits_of_its_mark(client, monkeypatch):
+    from app.inference import registry
+
+    monkeypatch.setattr(registry, "get_owl", lambda: _FakeOwl())
+    pid, cat_id, image = _setup(client)
+    iid = image["id"]
+    xbox = client.post(f"/api/projects/{pid}/labels", json={"name": "xbox", "color": "#00ff00"}).json()
+    mark = {"id": "m1", "label_id": xbox["id"], "kind": "box", "geometry": {"x": 2, "y": 2, "w": 20, "h": 20}}
+    client.put(f"/api/images/{iid}/annotations", json={"annotations": [mark]})
+    body = {"image_id": iid, "label_id": xbox["id"], "annotation_id": "m1", "box": mark["geometry"]}
+    first = client.post("/api/patterns", json=body).json()
+    try:
+        # Saving the same mark again updates its pattern: still one.
+        again = client.post("/api/patterns", json=body).json()
+        assert again["id"] == first["id"] and len(client.get("/api/patterns").json()) == 1
+
+        # Renamed mark: the pattern takes the new name on the next autosave.
+        client.put(f"/api/images/{iid}/annotations", json={"annotations": [{**mark, "label_id": cat_id}]})
+        assert [p["name"] for p in client.get("/api/patterns").json()] == ["cat"]
+
+        # Moved mark: learned again from the new box (stored box follows).
+        from app.db import engine
+        from sqlmodel import Session
+        from app.tables import Pattern
+        moved = {**mark, "label_id": cat_id, "geometry": {"x": 40, "y": 5, "w": 20, "h": 25}}
+        client.put(f"/api/images/{iid}/annotations", json={"annotations": [moved]})
+        with Session(engine) as db:
+            assert db.get(Pattern, first["id"]).box == [40.0, 5.0, 60.0, 30.0]
+
+        # Deleted mark: the pattern stays (the user's teaching).
+        client.put(f"/api/images/{iid}/annotations", json={"annotations": []})
+        assert len(client.get("/api/patterns").json()) == 1
+    finally:
+        client.delete(f"/api/patterns/{first['id']}")
+
+
+def test_old_database_gets_new_pattern_columns(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from app import db as db_mod
+
+    old = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with old.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE pattern (id INTEGER PRIMARY KEY, name VARCHAR, embedding JSON, "
+                             "threshold FLOAT, top FLOAT, source_project_id INTEGER, source_image_id INTEGER, "
+                             "created_at DATETIME)")
+    monkeypatch.setattr(db_mod, "engine", old)
+    db_mod._add_missing_columns()
+    with old.begin() as conn:
+        cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(pattern)")}
+    assert {"annotation_id", "box"} <= cols
+    db_mod._add_missing_columns()  # running again changes nothing

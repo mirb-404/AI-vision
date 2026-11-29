@@ -32,10 +32,29 @@ def _owl():
         raise HTTPException(503, str(exc)) from exc
 
 
+def _learn(owl, image: Image, example: np.ndarray) -> tuple[list[float], float, float]:
+    """(embedding, threshold, top) of the object in `example` (xyxy pixels) on `image`."""
+    patches, _, _ = owl.embed(image.id, config.IMAGES_DIR / image.stored_name)
+    query = owl_lib.select_query(patches, example)  # ValueError: no model box on the object
+    threshold = owl_lib.auto_threshold(patches, query, example, SAVE_STRICTNESS)
+    scores = owl_lib.score_patches(patches, query)
+    top = float(scores[owl_lib.box_iou(patches["boxes"], example) >= 0.5].max(initial=scores.max()))
+    return [float(v) for v in query], threshold, max(top, threshold + 1e-3)
+
+
+def _xyxy(geometry: dict) -> np.ndarray:
+    if "points" in geometry:
+        pts = np.asarray(geometry["points"], dtype=np.float32).reshape(-1, 2)
+        return np.array([*pts.min(axis=0), *pts.max(axis=0)], dtype=np.float32)
+    g = geometry
+    return np.array([g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"]], dtype=np.float32)
+
+
 @router.post("/patterns", response_model=PatternOut, status_code=201)
 def create_pattern(body: PatternCreate, db: Session = Depends(get_session)):
     """Remember the marked object under its label's name. Several examples per name are kept and
-    searched together as their average (prototype); different angles / colours help."""
+    searched together as their average (prototype); different angles / colours help.
+    The same mark saved again updates its pattern (no second copy)."""
     image = image_or_404(db, body.image_id)
     label = db.get(Label, body.label_id)
     if label is None or label.project_id != image.project_id:
@@ -44,25 +63,67 @@ def create_pattern(body: PatternCreate, db: Session = Depends(get_session)):
         b = body.box
         example = np.array([b.x, b.y, b.x + b.w, b.y + b.h], dtype=np.float32)
     else:
-        pts = np.asarray(body.polygon, dtype=np.float32).reshape(-1, 2)
-        example = np.array([*pts.min(axis=0), *pts.max(axis=0)], dtype=np.float32)
+        example = _xyxy({"points": body.polygon})
     if example[2] <= example[0] or example[3] <= example[1]:
         raise HTTPException(400, "marked object has no area")
 
-    patches, _, _ = _owl().embed(image.id, config.IMAGES_DIR / image.stored_name)
     try:
-        query = owl_lib.select_query(patches, example)
+        embedding, threshold, top = _learn(_owl(), image, example)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    threshold = owl_lib.auto_threshold(patches, query, example, SAVE_STRICTNESS)
-    scores = owl_lib.score_patches(patches, query)
-    top = float(scores[owl_lib.box_iou(patches["boxes"], example) >= 0.5].max(initial=scores.max()))
-    pattern = Pattern(name=label.name.strip(), embedding=[float(v) for v in query], threshold=threshold,
-                      top=max(top, threshold + 1e-3), source_project_id=image.project_id, source_image_id=image.id)
+    pattern = None
+    if body.annotation_id:
+        pattern = db.exec(select(Pattern).where(Pattern.annotation_id == body.annotation_id)).first()
+    if pattern is None:
+        pattern = Pattern(name="", embedding=[], threshold=0.0, top=0.0, annotation_id=body.annotation_id)
+    pattern.name, pattern.embedding, pattern.threshold, pattern.top = label.name.strip(), embedding, threshold, top
+    pattern.source_project_id, pattern.source_image_id = image.project_id, image.id
+    pattern.box = [float(v) for v in example]
     db.add(pattern)
     db.commit()
     db.refresh(pattern)
     return pattern
+
+
+MOVED_PX = 2.0  # a mark edge moved more than this: the pattern is learned again from the new box
+
+
+def refresh_for_image(db: Session, image: Image) -> int:
+    """Re-save the patterns made from marks on this image after those marks changed.
+
+    Renamed mark (other label): the pattern takes the new name. Moved / resized mark: the look is
+    learned again from the new box (needs OWLv2; without it only the name follows). A deleted mark
+    keeps its pattern (it is the user's teaching; ✕ in the panel forgets it). Never raises: a
+    pattern problem must not block saving the annotations. Returns the number of patterns updated.
+    """
+    from ..tables import Annotation  # local: keeps this module's imports small
+
+    marks = {a.id: a for a in db.exec(select(Annotation).where(Annotation.image_id == image.id)).all()}
+    if not marks:
+        return 0
+    linked = db.exec(select(Pattern).where(Pattern.annotation_id.in_(list(marks)))).all()  # type: ignore[union-attr]
+    updated = 0
+    for p in linked:
+        mark = marks[p.annotation_id]  # type: ignore[index]
+        label = db.get(Label, mark.label_id)
+        box = _xyxy(mark.geometry)
+        renamed = label is not None and label.name.strip() != p.name
+        moved = p.box is None or float(np.abs(box - np.asarray(p.box, dtype=np.float32)).max()) > MOVED_PX
+        if not renamed and not moved:
+            continue
+        if renamed:
+            p.name = label.name.strip()  # type: ignore[union-attr]
+        if moved:
+            try:
+                p.embedding, p.threshold, p.top = _learn(registry.get_owl(), image, box)
+                p.box = [float(v) for v in box]
+            except (registry.ModelUnavailable, ValueError):
+                pass  # keep the old look; the name change (if any) still applies
+        db.add(p)
+        updated += 1
+    if updated:
+        db.commit()
+    return updated
 
 
 @router.get("/patterns", response_model=list[PatternOut])

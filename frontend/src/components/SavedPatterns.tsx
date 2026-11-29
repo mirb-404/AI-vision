@@ -5,11 +5,13 @@ import type { Pattern } from '../api/types'
  * "xbox" remembered here is suggested in any image that shows one, without training.
  * Grouped by name (several examples of one name: different angles help); ✕ forgets one name.
  */
-export function SavedPatterns({ patterns, on, onToggle, onForget }: {
+export function SavedPatterns({ patterns, on, onToggle, onForget, onRefresh }: {
   patterns: Pattern[]
   on: boolean
   onToggle: (on: boolean) => void
   onForget: (ids: number[]) => void
+  /** Reload from the server (patterns saved in another project or tab). */
+  onRefresh: () => void
 }) {
   const byName = new Map<string, Pattern[]>()
   for (const p of patterns) {
@@ -20,7 +22,12 @@ export function SavedPatterns({ patterns, on, onToggle, onForget }: {
   return (
     <section className="space-y-1.5" data-tour="patterns">
       <h3 className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-neutral-600">
-        <span>★ Saved patterns ({byName.size})</span>
+        <span className="flex items-center gap-1.5">
+          ★ Saved patterns ({byName.size})
+          <button onClick={onRefresh} title="Refresh: load patterns saved elsewhere. Edits of a marked object re-save its pattern by themselves."
+                  aria-label="Refresh saved patterns"
+                  className="flex h-6 w-6 items-center justify-center rounded-md border border-neutral-300 bg-white text-sm font-normal normal-case text-neutral-800 hover:border-neutral-900 hover:bg-yellow-100">⟳</button>
+        </span>
         <label className="flex cursor-pointer items-center gap-1 font-normal normal-case tracking-normal">
           <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="accent-yellow-400" />
           use here
@@ -28,7 +35,7 @@ export function SavedPatterns({ patterns, on, onToggle, onForget }: {
       </h3>
       {byName.size === 0 ? (
         <p className="text-xs text-neutral-500">
-          Tap ★ on a marked object and the AI remembers it, in every project. Good for things it has no name for.
+          Tap ★ on a marked object and the AI remembers it, in every project. Moving, resizing or renaming that mark later re-saves it.
         </p>
       ) : (
         <ul className="flex flex-wrap gap-1.5">

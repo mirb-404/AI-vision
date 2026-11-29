@@ -50,6 +50,12 @@ export function AnnotatePage() {
   const [outlines, setOutlines] = useState(() => loadSettings(projectId).outlines)
   const [usePatterns, setUsePatterns] = useState(() => loadSettings(projectId).usePatterns)
   const [patterns, setPatterns] = useState<Pattern[]>([])
+  // Marks that saved patterns came from: after such a mark is saved, the list is reloaded,
+  // because the server re-saves the pattern (new name / new look) on every change of that mark.
+  const linkedMarks = useRef(new Set<string>())
+  useEffect(() => {
+    linkedMarks.current = new Set(patterns.map((p) => p.annotation_id).filter((x): x is string => !!x))
+  }, [patterns])
   const [notice, setNotice] = useState<string | null>(null)
   const usePatternsRef = useRef(usePatterns) // read by the detector run started from an effect
   useEffect(() => { usePatternsRef.current = usePatterns }, [usePatterns])
@@ -135,6 +141,7 @@ export function AnnotatePage() {
       await api.putAnnotations(id, anns)
       savedVersion.current = v
       setSaveState('saved')
+      if (anns.some((x) => linkedMarks.current.has(x.id))) api.listPatterns().then(setPatterns).catch(() => undefined)
       // Mirror the server's new <-> in_progress status change.
       setImage((img) => img && img.id === id && img.status !== 'done'
         ? { ...img, status: anns.length ? 'in_progress' : 'new' } : img)
@@ -479,10 +486,11 @@ export function AnnotatePage() {
     const label = labelsRef.current.find((l) => l.id === a.label_id)
     if (id == null || !label) return
     try {
-      const saved = await api.createPattern({ image_id: id, label_id: a.label_id,
+      const saved = await api.createPattern({ image_id: id, label_id: a.label_id, annotation_id: a.id,
         ...(a.kind === 'box' ? { box: a.geometry } : { polygon: a.geometry.points }) })
-      setPatterns((ps) => [...ps, saved])
-      const examples = patterns.filter((p) => p.name.toLowerCase() === saved.name.toLowerCase()).length + 1
+      const others = patterns.filter((p) => p.id !== saved.id) // saving the same mark again updates it
+      setPatterns([...others, saved])
+      const examples = others.filter((p) => p.name.toLowerCase() === saved.name.toLowerCase()).length + 1
       setNotice(`★ Remembered “${saved.name}” (${examples} example${examples === 1 ? '' : 's'}). ` +
                 'It will be suggested in every project. More examples from other angles make it better.')
     } catch (e) {
@@ -550,13 +558,22 @@ export function AnnotatePage() {
    * ball, get all balls, also other colours and sizes; OWLv2). Results have the example's kind. The open image gets them in the
    * editor (undoable, autosaved); other images are saved by the server.
    */
-  const runSimilar = async () => {
+  const runSimilar = async (onlyHere = false) => {
     const example = exampleRef.current
     if (!example) return
     const { imageId: sourceId, annotation: a } = example
     const region = a.kind === 'box' ? { box: a.geometry } : { polygon: a.geometry.points }
     await runSearch(labelName(a.label_id), a.label_id, a.kind, sourceId, 'similar',
-                    (target, save) => api.findSimilar(target, { source_image_id: sourceId, label_id: a.label_id, save, ...region }))
+                    (target, save) => api.findSimilar(target, { source_image_id: sourceId, label_id: a.label_id, save, ...region }),
+                    onlyHere)
+  }
+
+  /** ⊕ "Find more here": rescan only the open image for more of this exact object (find alike, one image). */
+  const findMoreHere = (a: Annotation) => {
+    const id = imageIdRef.current
+    if (id == null || similar?.stage === 'running' || similar?.stage === 'check') return
+    exampleRef.current = { imageId: id, annotation: a }
+    void runSimilar(true)
   }
 
   /**
@@ -574,8 +591,9 @@ export function AnnotatePage() {
 
   /** Run a search on every image (the start image first). Shared by find alike and find by name. */
   const runSearch = async (name: string, labelId: number, kind: 'box' | 'polygon', startId: number,
-                           tool: 'similar' | 'text', call: (target: number, save: boolean) => Promise<SimilarResult>) => {
-    const order = [startId, ...images.map((i) => i.id).filter((id) => id !== startId)]
+                           tool: 'similar' | 'text', call: (target: number, save: boolean) => Promise<SimilarResult>,
+                           onlyHere = false) => {
+    const order = onlyHere ? [startId] : [startId, ...images.map((i) => i.id).filter((id) => id !== startId)]
     similarStop.current = false
     similarIds.current = []
     let found = 0
@@ -880,11 +898,13 @@ export function AnnotatePage() {
             <AnnotationList labels={labels} samEnabled={samReady} simple={!expert} alikeEnabled={alikeReady}
                             onFindSimilar={(a) => imageIdRef.current != null && offerSimilar(imageIdRef.current, a)}
                             onRemember={(a) => void rememberPattern(a)}
-                            onRename={(a, name) => void renameMark(a, name)} />
+                            onRename={(a, name) => void renameMark(a, name)}
+                            onFindMoreHere={findMoreHere} />
           </div>
           {alikeReady && (
             <SavedPatterns patterns={patterns} on={usePatterns} onToggle={changeUsePatterns}
-                           onForget={(ids) => void forgetPatterns(ids)} />
+                           onForget={(ids) => void forgetPatterns(ids)}
+                           onRefresh={() => api.listPatterns().then(setPatterns).catch((e) => setError(e.message))} />
           )}
 
           {expert && <details className="text-xs text-neutral-600">
@@ -939,7 +959,7 @@ const ANNOTATE_TOUR: TourStep[] = [
   { target: 'tool-box', title: '▭ Box', body: 'Draw a box yourself. A box missed part of the object? Shift + drag over the missing part and the same box grows.' },
   { target: 'tool-erase', title: '⌫ Eraser', body: 'The AI got most things right? Tap each wrong mark once to delete it. Ctrl+Z brings it back.' },
   { target: 'autolabel', title: 'AI questions', body: 'When the AI is unsure it asks “Is this a …?”. Answer Yes or No, or Rename when the box is right but the name is wrong.' },
-  { target: 'annotations', title: 'Teach the AI', body: '⧉ finds every alike object in all images. ★ remembers an object for good: it is then suggested in every project, even things the AI has no name for.' },
+  { target: 'annotations', title: 'Teach the AI', body: '⊕ finds more of it in this image, ⧉ in all images. ✎ renames. ★ remembers an object for good: it is then suggested in every project, even things the AI has no name for.' },
   { target: 'patterns', title: '★ Saved patterns', body: 'Everything you taught with ★. Save a few examples from other angles to make it better; ✕ forgets one.' },
   { target: 'text-search', title: 'Find by name', body: 'Type what you are looking for, like “helmet”. The AI marks every one in all images.' },
   { target: 'done', title: 'Done', body: 'Everything saves by itself. Press Done for the next unfinished image.' },

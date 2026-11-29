@@ -90,6 +90,7 @@ Data (SQLite DB and uploaded images) goes to `./data/`. Change the location with
    - **Grow a mark**: Shift + drag a box over a part a mark missed (e.g. the top of a building). The mark grows to cover it; outlines are traced again.
    - **No double marks**: the AI never marks an area that is already marked (same object under any label, or a piece of an object already marked with that label).
    - **One pixel, one object**: an AI outline never takes pixels another outline already owns, so a horse traced around its rider comes back without the rider. Suggestions are traced smallest first (the rider before the horse).
+   - **⊕ Find more here**: rescan only the open image for more of one marked object (find alike limited to this image). **✎ Rename** any mark; a new name becomes a label.
    - **★ Saved patterns**: tap ★ on a marked object and the AI remembers how it looks (its OWLv2 query embedding, no training). From then on it is suggested in every project, also objects no detector has a class for ("xbox"). Several examples per name; switch off per project, ✕ forgets one.
    - **Suggestion vocabulary**: OWLv2 also looks for ~100 extra names by itself (medical: cell, red blood cell, polyp, lesion, bone…; animals: snow leopard, red panda, penguin…), listed in the editable `backend/app/inference/vocabulary.txt`. Matches are only suggestions; a name becomes a label when the user says Yes. `VOCABULARY_FILE=""` turns it off.
 5. Click **Mark done**, which moves you to the next image. Annotations autosave.

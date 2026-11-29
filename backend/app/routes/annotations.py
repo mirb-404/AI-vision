@@ -5,6 +5,7 @@ from ..db import get_session
 from ..schemas import AnnotationOut, AnnotationsPut
 from ..tables import Annotation, Label, utcnow
 from .common import image_or_404
+from .patterns import refresh_for_image
 
 router = APIRouter(prefix="/api", tags=["annotations"])
 
@@ -70,4 +71,5 @@ def put_annotations(image_id: int, body: AnnotationsPut, db: Session = Depends(g
         image.status = "new"
         db.add(image)
     db.commit()
+    refresh_for_image(db, image)  # saved patterns follow edits of the marks they came from
     return get_annotations(image_id, db)

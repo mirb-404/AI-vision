@@ -12,6 +12,21 @@ def init_db() -> None:
     from . import tables  # noqa: F401  (registers tables on the metadata)
 
     SQLModel.metadata.create_all(engine)
+    _add_missing_columns()
+
+
+# Columns added after the first release. create_all() makes new tables but never alters existing
+# ones, so an older database gets these with ALTER TABLE (SQLite: nullable columns, no data change).
+_NEW_COLUMNS = {"pattern": {"annotation_id": "VARCHAR", "box": "JSON"}}
+
+
+def _add_missing_columns() -> None:
+    with engine.begin() as conn:
+        for table, columns in _NEW_COLUMNS.items():
+            have = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
+            for name, sql_type in columns.items():
+                if have and name not in have:
+                    conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
 
 
 def get_session() -> Iterator[Session]:

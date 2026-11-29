@@ -82,7 +82,7 @@ export const api = {
   detect: (imageId: number, conf = 0.1, names: string[] = [], patterns = true) =>
     request<DetectResult>(`/images/${imageId}/detect`, json('POST', { conf, names, patterns })),
   /** Remember a marked object as a pattern named after its label (used in every project). */
-  createPattern: (body: { image_id: number; label_id: number; box?: BoxGeom; polygon?: PolygonGeom['points'] }) =>
+  createPattern: (body: { image_id: number; label_id: number; annotation_id?: string; box?: BoxGeom; polygon?: PolygonGeom['points'] }) =>
     request<Pattern>('/patterns', json('POST', body)),
   listPatterns: () => request<Pattern[]>('/patterns'),
   deletePattern: (id: number) => request<void>(`/patterns/${id}`, { method: 'DELETE' }),

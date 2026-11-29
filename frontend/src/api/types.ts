@@ -75,6 +75,8 @@ export interface Pattern {
   id: number
   name: string
   source_project_id: number | null
+  /** The mark it was saved from; the server re-saves the pattern when that mark changes. */
+  annotation_id: string | null
   created_at: string
 }
 
