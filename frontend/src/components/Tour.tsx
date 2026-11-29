@@ -137,7 +137,7 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
 
       <div
         key={step.target}
-        className="absolute animate-fade-up rounded-xl border border-neutral-300 bg-neutral-100/95 p-4 text-sm shadow-2xl shadow-black/10 backdrop-blur"
+        className="absolute animate-fade-up rounded-xl border border-neutral-400 bg-neutral-100/95 p-4 text-sm shadow-2xl shadow-black/10 backdrop-blur"
         style={{ left, width: cardW, ...cardPos }}
       >
         <div className="mb-1 flex items-center justify-between gap-2">
@@ -150,14 +150,14 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
         <div className="mt-3 flex items-center gap-1">
           {available.map((st, i) => (
             <span key={st.target}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? 'w-5 bg-coffee-400' : 'w-1.5 bg-neutral-400'}`} />
+                  className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? 'w-5 bg-ink-400' : 'w-1.5 bg-neutral-400'}`} />
           ))}
         </div>
         <div className="mt-3 flex items-center gap-2">
           <button className="mr-auto text-xs text-neutral-600 hover:text-neutral-900" onClick={onClose}>Skip tour</button>
           <button className="rounded-lg px-3 py-1.5 text-neutral-700 hover:bg-neutral-200 disabled:opacity-30"
                   onClick={back} disabled={index === 0}>Back</button>
-          <button ref={nextRef} className="rounded-lg bg-neutral-950 px-3 py-1.5 font-medium text-coffee-300 hover:bg-neutral-800"
+          <button ref={nextRef} className="rounded-lg bg-neutral-950 px-3 py-1.5 font-medium text-ink-300 hover:bg-neutral-800"
                   onClick={next}>
             {index >= available.length - 1 ? 'Finish' : 'Next'}
           </button>
@@ -215,16 +215,17 @@ export function HelpButton({ onClick, nudge = false }: { onClick: () => void; nu
   return (
     <span className="relative flex shrink-0 items-center">
       {nudge === 'label' && (
-        <span aria-hidden className="nudge-side pointer-events-none absolute right-full mr-2 flex items-center gap-1 whitespace-nowrap">
-          <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-xs font-semibold text-coffee-300 shadow">Take the tour</span>
+        <span aria-hidden className="nudge-side pointer-events-none absolute right-full mr-2 hidden items-center gap-1 whitespace-nowrap sm:flex">
+          <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-xs font-semibold text-ink-300 shadow">Take the tour</span>
           <span className="text-lg leading-none text-neutral-950">→</span>
         </span>
       )}
-      <span className={`rounded-full ${nudge === 'glow' ? 'ai-gradient nudge-glow p-[3px]' : ''}`}>
+      {/* Phones: no room for the label, so the button glows there too. */}
+      <span className={`rounded-full ${nudge === 'glow' ? 'ai-gradient nudge-glow p-[3px]' : nudge === 'label' ? 'max-sm:ai-gradient max-sm:nudge-glow max-sm:p-[3px]' : ''}`}>
         <button data-tour="help" onClick={onClick} title="Show the tutorial" aria-label="Show the tutorial"
                 className={`flex h-8 w-8 items-center justify-center rounded-full border text-sm font-semibold transition active:scale-95 ${
-                  nudge ? 'border-transparent bg-neutral-950 text-coffee-300'
-                        : 'border-neutral-300 text-neutral-700 hover:border-neutral-600 hover:text-neutral-900'}`}>
+                  nudge ? 'border-transparent bg-neutral-950 text-ink-300'
+                        : 'border-neutral-400 text-neutral-700 hover:border-neutral-600 hover:text-neutral-900'}`}>
           ?
         </button>
       </span>

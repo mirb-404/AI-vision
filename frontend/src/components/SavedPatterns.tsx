@@ -26,10 +26,10 @@ export function SavedPatterns({ patterns, on, onToggle, onForget, onRefresh }: {
           ★ Saved patterns ({byName.size})
           <button onClick={onRefresh} title="Refresh: load patterns saved elsewhere. Edits of a marked object re-save its pattern by themselves."
                   aria-label="Refresh saved patterns"
-                  className="flex h-6 w-6 items-center justify-center rounded-md border border-neutral-300 bg-white text-sm font-normal normal-case text-neutral-800 hover:border-neutral-900 hover:bg-coffee-100">⟳</button>
+                  className="flex h-6 w-6 items-center justify-center rounded-md border border-neutral-400 bg-white text-sm font-normal normal-case text-neutral-800 hover:border-neutral-900 hover:bg-ink-100">⟳</button>
         </span>
         <label className="flex cursor-pointer items-center gap-1 font-normal normal-case tracking-normal">
-          <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="accent-coffee-400" />
+          <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="accent-ink-400" />
           use here
         </label>
       </h3>
@@ -41,7 +41,7 @@ export function SavedPatterns({ patterns, on, onToggle, onForget, onRefresh }: {
         <ul className="flex flex-wrap gap-1.5">
           {[...byName.values()].map((group) => (
             <li key={group[0].name.toLowerCase()}
-                className="flex max-w-full items-center gap-1 rounded-full border border-neutral-300 bg-white py-0.5 pl-2 pr-1 text-xs text-neutral-800">
+                className="flex max-w-full items-center gap-1 rounded-full border border-neutral-400 bg-white py-0.5 pl-2 pr-1 text-xs text-neutral-800">
               <span className="min-w-0 break-words" title={group[0].name}>{group[0].name}</span>
               {group.length > 1 && <span className="text-neutral-500">×{group.length}</span>}
               <button className="rounded-full px-1 text-neutral-500 hover:text-red-600" aria-label={`Forget ${group[0].name}`}

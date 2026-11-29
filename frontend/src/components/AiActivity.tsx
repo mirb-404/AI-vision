@@ -21,7 +21,7 @@ export function AiWorking({ label }: { label: string | null }) {
           <div className="ai-gradient ai-ring absolute inset-0" />
           <div className="ai-sweep absolute inset-[3px]" />
           <div role="status"
-               className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50/85 px-3.5 py-1.5 shadow-lg shadow-black/10 backdrop-blur">
+               className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-neutral-300 bg-neutral-50/85 px-3.5 py-1.5 shadow-lg shadow-black/10 backdrop-blur">
             <span className="ai-sparkle ai-text text-sm">✦</span>
             <span className="ai-text text-xs font-semibold">{shown}</span>
           </div>

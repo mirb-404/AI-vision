@@ -21,12 +21,12 @@ export function SimilarSearch({ state, onFind, onStop, onUndo, onClose, onContin
   const name = `“${state.name}”`
   return (
     <div role="status"
-         className="absolute bottom-4 left-1/2 z-20 w-[min(26rem,92%)] -translate-x-1/2 animate-fade-up rounded-xl border border-neutral-300/80 bg-neutral-100/95 p-3 text-sm shadow-2xl shadow-black/10 backdrop-blur">
+         className="absolute bottom-4 left-1/2 z-20 w-[min(26rem,92%)] -translate-x-1/2 animate-fade-up rounded-xl border border-neutral-400/80 bg-neutral-100/95 p-3 text-sm shadow-2xl shadow-black/10 backdrop-blur">
       {state.stage === 'offer' && (
         <div className="flex items-center gap-3">
           <span className="ai-text text-base">✦</span>
           <span className="min-w-0 flex-1 text-neutral-800">Mark every {name} in all images?</span>
-          <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-coffee-300 hover:bg-neutral-800" onClick={onFind}>
+          <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-ink-300 hover:bg-neutral-800" onClick={onFind}>
             Find all
           </button>
           <button className="text-neutral-500 hover:text-neutral-900" onClick={onClose} aria-label="Not now">✕</button>
@@ -63,7 +63,7 @@ export function SimilarSearch({ state, onFind, onStop, onUndo, onClose, onContin
           <div className="flex justify-end gap-2">
             <button className="rounded-md border border-neutral-400 px-3 py-1 text-neutral-800 hover:bg-neutral-200"
                     onClick={() => onContinue(false)}>Only this image</button>
-            <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-coffee-300 hover:bg-neutral-800"
+            <button className="rounded-md bg-neutral-950 px-3 py-1 font-medium text-ink-300 hover:bg-neutral-800"
                     onClick={() => onContinue(true)}>
               Looks right: do the other {state.rest} image{state.rest === 1 ? '' : 's'}
             </button>

@@ -120,15 +120,15 @@ export function ProjectPage() {
 
       {error && <p className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid [&>*]:min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <LabelManager projectId={projectId} labels={labels} onChange={refresh} onError={setError} />
 
-        <section data-tour="session" className={`${card} ${accent.espresso} space-y-3 p-4`}>
+        <section data-tour="session" className={`${card} ${accent.dark} space-y-3 p-4`}>
           <h2 className="font-medium">Labeling session</h2>
-          <div className="flex rounded-md border border-neutral-300 p-0.5 text-sm">
+          <div className="flex rounded-md border border-neutral-400 p-0.5 text-sm">
             {(['ai', 'manual'] as Mode[]).map((m) => (
               <button key={m} onClick={() => updateSettings({ ...settings, mode: m })}
-                      className={`flex-1 rounded px-2 py-1 ${settings.mode === m ? 'bg-neutral-950 text-coffee-400 shadow-sm' : 'text-neutral-700'}`}>
+                      className={`flex-1 rounded px-2 py-1 ${settings.mode === m ? 'bg-neutral-950 text-ink-400 shadow-sm' : 'text-neutral-700'}`}>
                 {m === 'ai' ? 'AI-assisted' : 'Manual only'}
               </button>
             ))}
@@ -147,7 +147,7 @@ export function ProjectPage() {
           </div>
         </section>
 
-        <section data-tour="autolabel-all" className={`${card} ${accent.mocha} space-y-3 p-4`}>
+        <section data-tour="autolabel-all" className={`${card} ${accent.mid} space-y-3 p-4`}>
           <h2 className="font-medium">Auto-label all images</h2>
           <p className="text-xs text-neutral-500">
             YOLO labels every image and saves its boxes as annotations (marked AI). Review them in the editor.
@@ -155,7 +155,7 @@ export function ProjectPage() {
           <label className="block text-xs text-neutral-600">
             Min confidence: <span className="font-mono text-neutral-800">{Math.round(autoConf * 100)}%</span>
             <input type="range" min={0.05} max={0.95} step={0.05} value={autoConf}
-                   onChange={(e) => setAutoConf(Number(e.target.value))} className="w-full accent-coffee-500" />
+                   onChange={(e) => setAutoConf(Number(e.target.value))} className="w-full accent-ink-500" />
           </label>
           <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input type="checkbox" checked={skipLabeled} onChange={(e) => setSkipLabeled(e.target.checked)} />
@@ -176,7 +176,7 @@ export function ProjectPage() {
           )}
         </section>
 
-        <section data-tour="export" className={`${card} ${accent.espresso} space-y-3 p-4`}>
+        <section data-tour="export" className={`${card} ${accent.dark} space-y-3 p-4`}>
           <h2 className="font-medium">Export</h2>
           <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input type="checkbox" checked={onlyDone} onChange={(e) => setOnlyDone(e.target.checked)} />
@@ -204,7 +204,7 @@ export function ProjectPage() {
         onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); upload(Array.from(e.dataTransfer.files)) }}
-        className={`flex flex-col items-center justify-center gap-2 glass rounded-2xl border-2 border-dashed border-coffee-700/30 p-6 text-center ${dragOver ? 'border-coffee-800 bg-white/80' : ''}`}
+        className={`flex flex-col items-center justify-center gap-2 glass rounded-2xl border-2 border-dashed border-ink-700/30 p-6 text-center ${dragOver ? 'border-ink-800 bg-white/80' : ''}`}
       >
         <p className="text-sm text-neutral-700">Drop any images here (JPEG, PNG, WEBP, BMP, TIFF, GIF; 16-bit scans too)</p>
         <button className={btnSecondary} onClick={() => fileInput.current?.click()} disabled={uploading}>
@@ -217,7 +217,7 @@ export function ProjectPage() {
       {images.length > 0 && <NextImages projectId={projectId} available={!!aiStatus?.yolo.available} />}
 
       {images.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        <div className="grid [&>*]:min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {images.map((img) => (
             <div key={img.id} className={`${card} group overflow-hidden`}>
               <Link to={`/projects/${projectId}/annotate/${img.id}`} className="block aspect-square bg-neutral-200">
@@ -296,11 +296,11 @@ function LabelManager({ projectId, labels, onChange, onError }: {
   }
 
   return (
-    <section data-tour="labels" className={`${card} ${accent.latte} space-y-3 p-4`}>
+    <section data-tour="labels" className={`${card} ${accent.light} space-y-3 p-4`}>
       <h2 className="font-medium">Labels</h2>
       <form onSubmit={add} className="flex gap-2">
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)}
-               className="h-8 w-9 cursor-pointer rounded border border-neutral-300 bg-transparent" />
+               className="h-8 w-9 cursor-pointer rounded border border-neutral-400 bg-transparent" />
         <input className={`${input} min-w-0 flex-1`} placeholder="e.g. car" value={name} maxLength={100}
                onChange={(e) => setName(e.target.value)} />
         <button className={btnSecondary} disabled={!name.trim()}>Add</button>

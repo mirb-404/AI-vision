@@ -33,9 +33,9 @@ export function ProjectsPage() {
       </div>
 
       <form onSubmit={create} className="flex gap-2">
-        <input className={`${input} w-72`} placeholder="New project name" value={name}
+        <input className={`${input} w-72 min-w-0 flex-1 sm:flex-none`} placeholder="New project name" value={name}
                onChange={(e) => setName(e.target.value)} maxLength={200} />
-        <button className={btnPrimary} disabled={!name.trim()}>Create project</button>
+        <button className={`${btnPrimary} shrink-0`} disabled={!name.trim()}>Create project</button>
       </form>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -45,7 +45,7 @@ export function ProjectsPage() {
       ) : projects.length === 0 ? (
         <p className="text-neutral-600">No projects yet. Create one above.</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid [&>*]:min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
             <Link key={p.id} to={`/projects/${p.id}`} className={`${card} ${accentCycle[p.id % accentCycle.length]} p-4 transition hover:-translate-y-0.5 hover:shadow-lg`}>
               <div className="font-medium">{p.name}</div>

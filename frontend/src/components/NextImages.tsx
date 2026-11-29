@@ -31,7 +31,7 @@ export function NextImages({ projectId, available }: { projectId: number; availa
       : 'AI fairly sure'
 
   return (
-    <section data-tour="next-images" className={`${card} ${accent.latte} space-y-3 p-4`}>
+    <section data-tour="next-images" className={`${card} ${accent.light} space-y-3 p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-medium"><span className="ai-text">✦</span> Label these next</h2>
@@ -50,7 +50,7 @@ export function NextImages({ projectId, available }: { projectId: number; availa
         <div className="grid animate-fade-up grid-cols-3 gap-2 sm:grid-cols-6">
           {result.images.map((r, i) => (
             <Link key={r.image_id} to={`/projects/${projectId}/annotate/${r.image_id}`}
-                  className="group overflow-hidden rounded-md border border-neutral-200 hover:border-neutral-500">
+                  className="group overflow-hidden rounded-md border border-neutral-300 hover:border-neutral-500">
               <div className="relative aspect-square bg-neutral-200">
                 <img src={api.imageUrl(r.image_id)} alt="" loading="lazy" className="h-full w-full object-cover" />
                 <span className="absolute left-1 top-1 rounded bg-neutral-50/80 px-1.5 text-xs text-neutral-800">{i + 1}</span>

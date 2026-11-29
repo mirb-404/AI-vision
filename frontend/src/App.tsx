@@ -14,11 +14,11 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-full">
       <header className="glass-dark sticky top-0 z-20 border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2.5 font-display text-2xl font-light italic tracking-tight text-coffee-100">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-coffee-400 text-sm not-italic text-coffee-900">✦</span>
+          <Link to="/" className="flex items-center gap-2.5 font-display text-2xl font-light italic tracking-tight text-ink-100">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink-400 text-sm not-italic text-ink-900">✦</span>
             {BRAND}
           </Link>
-          <span className="hidden text-xs uppercase tracking-[0.18em] text-coffee-300/80 sm:inline">{TAGLINE}</span>
+          <span className="hidden text-xs uppercase tracking-[0.18em] text-ink-300/80 sm:inline">{TAGLINE}</span>
         </div>
       </header>
       {/* Keyed by path so each page fades in on navigation. */}

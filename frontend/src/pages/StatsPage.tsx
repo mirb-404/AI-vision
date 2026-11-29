@@ -36,7 +36,7 @@ export function StatsPage() {
         <a className={btnSecondary} href={api.eventsCsvUrl(projectId)}>Download raw events (CSV)</a>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid [&>*]:min-w-0 gap-3 sm:grid-cols-3">
         <Kpi title="Speed-up (median s/object)" value={stats.speed_up_median ? `${stats.speed_up_median.toFixed(2)}×` : '–'}
              hint="manual median ÷ AI median" />
         <Kpi title="Proposal accept rate" value={pct(stats.proposals.accept_rate)}
@@ -48,7 +48,7 @@ export function StatsPage() {
       <section className={`${card} overflow-x-auto`}>
         <table className="w-full text-sm">
           <thead className="text-left text-xs uppercase text-neutral-600">
-            <tr className="border-b border-neutral-200">
+            <tr className="border-b border-neutral-300">
               <th className="p-3">Mode</th><th className="p-3">Sessions</th><th className="p-3">Objects</th>
               <th className="p-3">Median s/object</th><th className="p-3">IQR</th>
               <th className="p-3">Median clicks/object</th><th className="p-3">Objects by tool</th>
@@ -58,7 +58,7 @@ export function StatsPage() {
             {modes.map((m) => {
               const s = stats.per_mode[m]
               return (
-                <tr key={m} className="border-b border-neutral-200/60 last:border-0">
+                <tr key={m} className="border-b border-neutral-300/60 last:border-0">
                   <td className="p-3 font-medium">{m === 'ai' ? 'AI-assisted' : 'Manual'}</td>
                   <td className="p-3">{s.sessions}</td>
                   <td className="p-3">{s.objects}</td>
@@ -83,7 +83,7 @@ export function StatsPage() {
         <h2 className="p-3 pb-0 font-medium">Model latency (server-side, ms)</h2>
         <table className="w-full text-sm">
           <thead className="text-left text-xs uppercase text-neutral-600">
-            <tr className="border-b border-neutral-200">
+            <tr className="border-b border-neutral-300">
               <th className="p-3">Model / stage</th><th className="p-3">Calls</th><th className="p-3">Median</th>
               <th className="p-3">IQR</th><th className="p-3">Mean</th>
             </tr>
@@ -93,7 +93,7 @@ export function StatsPage() {
               <tr><td className="p-3 text-neutral-500" colSpan={5}>No model calls yet.</td></tr>
             )}
             {Object.entries(stats.inference_ms).map(([k, s]) => (
-              <tr key={k} className="border-b border-neutral-200/60 last:border-0">
+              <tr key={k} className="border-b border-neutral-300/60 last:border-0">
                 <td className="p-3">{k}</td><td className="p-3">{s.n}</td><td className="p-3">{fmt(s.median)}</td>
                 <td className="p-3 text-neutral-600">{range(s)}</td><td className="p-3">{fmt(s.mean)}</td>
               </tr>
@@ -122,7 +122,7 @@ function ScorecardSection({ projectId, data }: { projectId: number; data: Scorec
       </div>
       <table className="w-full text-sm">
         <thead className="text-left text-xs uppercase text-neutral-600">
-          <tr className="border-b border-neutral-200">
+          <tr className="border-b border-neutral-300">
             <th className="p-3">Label</th><th className="p-3">Kept</th><th className="p-3">Fixed</th>
             <th className="p-3">Removed</th><th className="p-3">Drawn by you</th>
             <th className="p-3">Precision</th><th className="p-3">Recall</th><th className="p-3">Exactly right</th>
@@ -133,7 +133,7 @@ function ScorecardSection({ projectId, data }: { projectId: number; data: Scorec
             <tr><td className="p-3 text-neutral-500" colSpan={8}>No AI labels reviewed yet.</td></tr>
           )}
           {data.images > 0 && rows.map(([name, c], i) => (
-            <tr key={name} className={`border-b border-neutral-200/60 last:border-0 ${i === 0 ? 'font-medium' : ''}`}>
+            <tr key={name} className={`border-b border-neutral-300/60 last:border-0 ${i === 0 ? 'font-medium' : ''}`}>
               <td className="p-3">{name}</td><td className="p-3">{c.ai_kept}</td><td className="p-3">{c.ai_fixed}</td>
               <td className="p-3">{c.ai_removed}</td><td className="p-3">{c.hand}</td>
               <td className="p-3">{pct(c.precision)}</td><td className="p-3">{pct(c.recall)}</td>
@@ -160,7 +160,7 @@ function ModelQualitySection({ projectId, data }: { projectId: number; data: Sco
           were to the box after your corrections.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid [&>*]:min-w-0 gap-3 sm:grid-cols-3">
         <Kpi title="mAP@0.5" value={pct(q.map50)} hint={`${q.suggestions} suggestions vs ${q.truths} final labels`} />
         <Kpi title="Mean IoU (accepted AI boxes)" value={q.mean_iou == null ? '–' : q.mean_iou.toFixed(2)} hint={`${q.iou_pairs} boxes`} />
         <Kpi title="Images reviewed" value={String(data.images)} hint={data.images_scope} />
@@ -168,7 +168,7 @@ function ModelQualitySection({ projectId, data }: { projectId: number; data: Sco
       {labels.length > 0 && (
         <div className="flex flex-wrap gap-1.5 text-xs">
           {labels.map(([name, v]) => (
-            <span key={name} className="rounded-md border border-neutral-300 bg-white px-2 py-1">
+            <span key={name} className="rounded-md border border-neutral-400 bg-white px-2 py-1">
               {name}: AP {pct(v.ap50)} <span className="text-neutral-500">({v.truths})</span>
             </span>
           ))}
