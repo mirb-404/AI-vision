@@ -21,10 +21,11 @@ SAM_DECODER = MODELS_DIR / os.getenv("SAM_DECODER", "sam_decoder.onnx")
 SAM_VARIANT = os.getenv("SAM_VARIANT", "sam2")
 # Auto-label detector (run.sh default: YOLOv8s Open Images V7, 601 classes).
 YOLO_MODEL = MODELS_DIR / os.getenv("YOLO_MODEL", "yolo.onnx")
-# Second detector merged with the first when present (run.sh default: YOLO26n COCO, 80 classes):
-# it finds objects the broad model misses. Set YOLO_EXTRA_MODEL="" to use one detector only.
-_extra = os.getenv("YOLO_EXTRA_MODEL", "yolo_coco.onnx")
-YOLO_EXTRA_MODEL = MODELS_DIR / _extra if _extra else None
+# Extra detectors merged with the first, comma-separated; missing files are skipped.
+# run.sh defaults: YOLO26n COCO (80 classes, finds what the broad model misses) and
+# YOLOE-11s prompt-free (4585 classes, names almost anything). "" = main detector only.
+YOLO_EXTRA_MODELS = [MODELS_DIR / n.strip()
+                     for n in os.getenv("YOLO_EXTRA_MODEL", "yolo_coco.onnx,yolo_open.onnx").split(",") if n.strip()]
 # OWLv2 image-guided detection for "find alike objects" (models/export_owlv2.py).
 OWL_MODEL = MODELS_DIR / os.getenv("OWL_MODEL", "owlv2.onnx")
 # OWLv2 text tower + CLIP tokenizer for "find by name" (type "car", the AI marks every car).

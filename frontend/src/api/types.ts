@@ -75,7 +75,7 @@ export interface Detection {
   class_id: number
   score: number
   box: BoxGeom
-  /** Which detector found it: "yolo" (Open Images), "yolo_coco", "owlv2". */
+  /** Which detector found it: "yolo" (Open Images), "yolo_coco", "yolo_open" (YOLOE), "owlv2". */
   model?: string
 }
 

@@ -22,7 +22,9 @@
 #   FORCE_CPU=1           use CPU onnxruntime even if a GPU is present
 #   YOLO_WEIGHTS=yolov8s-oiv7.pt   main auto-label detector -> yolo.onnx (Open Images V7, 601 classes)
 #   YOLO_EXTRA_WEIGHTS=yolo26n.pt   second detector merged in -> yolo_coco.onnx (COCO, 80 classes);
-#                                   "" = main detector only. Changing either re-exports it.
+#                                   "" = off. Changing any of the three re-exports it.
+#   YOLO_OPEN_WEIGHTS=yoloe-11s-seg-pf.pt  third detector merged in -> yolo_open.onnx (YOLOE
+#                                   prompt-free, 4585 classes: names almost anything); "" = off
 #   SAM_MODEL=sam2.1_hiera_tiny
 
 set -euo pipefail
@@ -39,7 +41,12 @@ WEIGHTS="$ROOT/models/weights"
 # found by OWLv2 text queries.
 YOLO_WEIGHTS="${YOLO_WEIGHTS:-yolov8s-oiv7.pt}"
 YOLO_EXTRA_WEIGHTS="${YOLO_EXTRA_WEIGHTS-yolo26n.pt}"
-if [ -z "$YOLO_EXTRA_WEIGHTS" ]; then export YOLO_EXTRA_MODEL=""; fi  # backend: main detector only
+# YOLOE prompt-free: a built-in vocabulary of 4585 names, so most images get some marks at all
+# (a wrong name is renamed in one click; an empty image is no help).
+YOLO_OPEN_WEIGHTS="${YOLO_OPEN_WEIGHTS-yoloe-11s-seg-pf.pt}"
+# backend: merge only the extra detectors that are switched on
+YOLO_EXTRA_MODEL="${YOLO_EXTRA_WEIGHTS:+yolo_coco.onnx},${YOLO_OPEN_WEIGHTS:+yolo_open.onnx}"
+export YOLO_EXTRA_MODEL
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -59,7 +66,7 @@ export_models() {
   if [ -n "${SKIP_MODELS:-}" ]; then log "Skipping model export (SKIP_MODELS set)"; return; fi
   # <name>.source records which weights <name>.onnx came from, so new weights re-export it.
   stale() { [ -n "$2" ] && { [ ! -f "$WEIGHTS/$1.onnx" ] || [ "$(cat "$WEIGHTS/$1.source" 2>/dev/null)" != "$2" ]; }; }
-  yolo_stale() { stale yolo "$YOLO_WEIGHTS" || stale yolo_coco "$YOLO_EXTRA_WEIGHTS"; }
+  yolo_stale() { stale yolo "$YOLO_WEIGHTS" || stale yolo_coco "$YOLO_EXTRA_WEIGHTS" || stale yolo_open "$YOLO_OPEN_WEIGHTS"; }
   if ! yolo_stale && [ -f "$WEIGHTS/sam_encoder.onnx" ] && [ -f "$WEIGHTS/sam_decoder.onnx" ]      && [ -f "$WEIGHTS/owlv2.onnx" ] && [ -f "$WEIGHTS/owlv2_text.onnx" ]; then
     log "Model weights present in models/weights"
     return
@@ -80,6 +87,10 @@ export_models() {
     if stale yolo_coco "$YOLO_EXTRA_WEIGHTS"; then
       (cd models/checkpoints && python ../export_yolo.py --weights "$YOLO_EXTRA_WEIGHTS" --out "$WEIGHTS/yolo_coco.onnx")
       echo "$YOLO_EXTRA_WEIGHTS" > "$WEIGHTS/yolo_coco.source"
+    fi
+    if stale yolo_open "$YOLO_OPEN_WEIGHTS"; then
+      (cd models/checkpoints && python ../export_yolo.py --weights "$YOLO_OPEN_WEIGHTS" --out "$WEIGHTS/yolo_open.onnx")
+      echo "$YOLO_OPEN_WEIGHTS" > "$WEIGHTS/yolo_open.source"
     fi
     if [ ! -f "$WEIGHTS/sam_encoder.onnx" ] || [ ! -f "$WEIGHTS/sam_decoder.onnx" ]; then
       bash models/export_sam.sh "${SAM_MODEL:-sam2.1_hiera_tiny}"

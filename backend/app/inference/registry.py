@@ -46,8 +46,8 @@ def get_sam() -> SamModel:
         return _sam
 
 
-def _extra_present() -> bool:
-    return config.YOLO_EXTRA_MODEL is not None and config.YOLO_EXTRA_MODEL.is_file()
+def _extras_present() -> list:
+    return [p for p in config.YOLO_EXTRA_MODELS if p.is_file()]
 
 
 def get_yolo() -> YoloModel | MergedDetector:
@@ -59,12 +59,9 @@ def get_yolo() -> YoloModel | MergedDetector:
                     f"YOLO weights not found ({config.YOLO_MODEL.name} in {config.MODELS_DIR}); see models/README.md"
                 )
             try:
-                main = YoloModel(config.YOLO_MODEL, tag=config.YOLO_MODEL.stem)
-                if _extra_present():  # merged: the extra model fills in what the main one misses
-                    extra = YoloModel(config.YOLO_EXTRA_MODEL, tag=config.YOLO_EXTRA_MODEL.stem)  # type: ignore[arg-type]
-                    _yolo = MergedDetector([main, extra], [main.tag, extra.tag])
-                else:
-                    _yolo = main
+                models = [YoloModel(p, tag=p.stem) for p in [config.YOLO_MODEL, *_extras_present()]]
+                # merged: the extra models fill in what the main one misses
+                _yolo = MergedDetector(models, [m.tag for m in models]) if len(models) > 1 else models[0]
                 _errors.pop("yolo", None)
             except Exception as exc:
                 _errors["yolo"] = str(exc)
@@ -136,7 +133,8 @@ def status() -> dict[str, dict]:
             "available": yolo_present,
             "loaded": _yolo is not None,
             "detail": detail("yolo", yolo_present, _yolo is not None, config.YOLO_MODEL.name)
-            + (f" + {config.YOLO_EXTRA_MODEL.name} (merged)" if yolo_present and _extra_present() else ""),  # type: ignore[union-attr]
+            + "".join(f" + {p.name}" for p in _extras_present() if yolo_present)
+            + (" (merged)" if yolo_present and _extras_present() else ""),
         },
         "owl": {
             "available": owl_present,

@@ -1,4 +1,4 @@
-"""Merging two detectors: broad Open Images model + COCO model."""
+"""Merging detectors: broad Open Images / YOLOE models + COCO model."""
 
 import numpy as np
 
@@ -41,3 +41,14 @@ def test_merged_detector_tags_models_and_offsets_class_ids():
     dets, ms = m.detect(np.zeros((100, 100, 3), np.uint8), 0.1, 0.45)
     assert ms == 4.0 and [(d["label"], d["model"], d["class_id"]) for d in dets] == [
         ("Man", "yolo", 0), ("elephant", "yolo_coco", 3)]
+
+
+def test_every_broad_model_drops_scenery():
+    # A second big-vocabulary model (YOLOE prompt-free) also draws "room" boxes over everything.
+    area = 100.0 * 100.0
+    oiv7 = [_d("Man", 0.7, 10, 10, 30, 60)]
+    coco = [_d("bed", 0.6, 0, 0, 100, 90)]          # COCO is not broad: its big box stays
+    yoloe = [_d("room", 0.8, 0, 0, 100, 100),       # broad: scenery, dropped
+             _d("game controller", 0.4, 60, 60, 20, 10)]
+    labels = [d["label"] for d in merge_detections([oiv7, coco, yoloe], area, [True, False, True])]
+    assert labels == ["Man", "bed", "game controller"]

@@ -21,6 +21,11 @@ class YoloModel:
         h, w = shape[2], shape[3]
         self.input_hw = (h if isinstance(h, int) else 640, w if isinstance(w, int) else 640)
         self.names = self._read_names()
+        # Segmentation exports (YOLOE prompt-free is one) add 32 mask coefficients per box and a
+        # second output with mask prototypes; only boxes are used here.
+        task = self.session.get_modelmeta().custom_metadata_map.get("task", "detect")
+        self.mask_dims = 32 if task == "segment" else 0
+        self.output_name = self.session.get_outputs()[0].name
 
     def _read_names(self) -> dict[int, str]:
         meta = self.session.get_modelmeta().custom_metadata_map
@@ -47,9 +52,9 @@ class YoloModel:
         h, w = rgb.shape[:2]
         tensor, r, left, top = self._letterbox(rgb)
         t0 = time.perf_counter()
-        output = self.session.run(None, {self.input_name: tensor})[0]
+        output = self.session.run([self.output_name], {self.input_name: tensor})[0]
         latency = (time.perf_counter() - t0) * 1000
-        rows = decode_yolo(output, conf, iou)
+        rows = decode_yolo(output, conf, iou, self.mask_dims)
         detections = []
         for x1, y1, x2, y2, score, cls in rows:
             x1 = float(np.clip((x1 - left) / r, 0, w))
@@ -69,7 +74,8 @@ class YoloModel:
         return detections, latency
 
 
-GIANT_BOX = 0.8  # a box from the broad model covering more of the image than this is scenery ("Tree")
+GIANT_BOX = 0.8  # a box from a broad model covering more of the image than this is scenery ("Tree")
+BROAD_VOCAB = 100  # a model naming more classes than this (Open Images 601, YOLOE 4585) also names scenery
 SAME_OBJECT_IOU = 0.7  # boxes from different models overlapping this much describe the same object
 
 
@@ -81,22 +87,26 @@ def _iou(a: dict, b: dict) -> float:
     return inter / union if union > 0 else 0.0
 
 
-def merge_detections(per_model: list[list[dict]], image_area: float) -> list[dict]:
+def merge_detections(per_model: list[list[dict]], image_area: float,
+                     broad: list[bool] | None = None) -> list[dict]:
     """Merge the boxes of several detectors into one list, most confident first.
 
-    per_model[0] is the broad model (Open Images, 601 classes): it names many more things but also
-    draws scenery boxes over the whole image, so its boxes covering > GIANT_BOX of the image are
-    dropped. The other models (COCO, 80 classes) fill in objects the broad model misses.
+    broad[m] marks a large-vocabulary model (Open Images 601 classes, YOLOE prompt-free 4585): it
+    names many more things but also draws scenery boxes over the whole image ("Tree", "room"), so
+    its boxes covering > GIANT_BOX of the image are dropped. Default: only per_model[0] is broad.
+    The other models (COCO, 80 classes) fill in objects the broad models miss.
     Boxes from different models that overlap by IoU >= SAME_OBJECT_IOU are the same object under two
     names ("person" / "Man"): the more confident one is kept. Boxes of the same model are already
     de-duplicated by that model's NMS, so they never suppress each other here (a face inside a
     person stays).
     """
+    if broad is None:
+        broad = [m == 0 for m in range(len(per_model))]
     pool = []
     for m, dets in enumerate(per_model):
         for d in dets:
             b = d["box"]
-            if m == 0 and len(per_model) > 1 and b["w"] * b["h"] > GIANT_BOX * image_area:
+            if broad[m] and len(per_model) > 1 and b["w"] * b["h"] > GIANT_BOX * image_area:
                 continue
             pool.append((m, d))
     pool.sort(key=lambda md: -md[1]["score"])
@@ -132,4 +142,5 @@ class MergedDetector:
             per_model.append(dets)
             offset += max(model.names, default=-1) + 1
         h, w = rgb.shape[:2]
-        return merge_detections(per_model, float(w * h)), total
+        broad = [len(model.names) > BROAD_VOCAB for model in self.models]
+        return merge_detections(per_model, float(w * h), broad), total

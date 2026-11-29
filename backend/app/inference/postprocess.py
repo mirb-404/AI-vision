@@ -41,24 +41,26 @@ def nms(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float) -> list[int
     return keep
 
 
-def decode_yolo(output: np.ndarray, conf: float, iou: float) -> np.ndarray:
+def decode_yolo(output: np.ndarray, conf: float, iou: float, mask_dims: int = 0) -> np.ndarray:
     """Decode an Ultralytics ONNX detection output into rows [x1, y1, x2, y2, score, class].
 
     Handles both layouts:
     * end-to-end (YOLO26 / YOLOv10 style): (1, N, 6) already NMS-free, xyxy.
     * classic (YOLOv8 / YOLO11): (1, 4 + C, A) with cx, cy, w, h + class scores; NMS applied here.
     Coordinates stay in model-input pixels.
+    mask_dims: trailing mask coefficients per box in segmentation exports (32 for -seg models,
+    e.g. YOLOE prompt-free); only the boxes are used, so they are dropped.
     """
     arr = np.asarray(output, dtype=np.float32)
     if arr.ndim == 3:
         arr = arr[0]
-    if arr.shape[-1] == 6 and arr.shape[0] != 6:
-        rows = arr[arr[:, 4] >= conf]
+    if arr.shape[-1] == 6 + mask_dims and arr.shape[0] != 6 + mask_dims:
+        rows = arr[arr[:, 4] >= conf][:, :6]
         return rows.astype(np.float32)
 
     if arr.shape[0] < arr.shape[1]:
         arr = arr.T  # -> (A, 4 + C)
-    cls_scores = arr[:, 4:]
+    cls_scores = arr[:, 4:arr.shape[1] - mask_dims]
     cls = cls_scores.argmax(axis=1)
     scores = cls_scores[np.arange(len(arr)), cls]
     mask = scores >= conf

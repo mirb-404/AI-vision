@@ -46,3 +46,21 @@ def test_decode_yolo_end_to_end_layout():
     out[0, 1] = [1, 2, 3, 4, 0.05, 5]
     rows = decode_yolo(out, conf=0.25, iou=0.45)
     assert rows.shape == (1, 6) and rows[0][5] == 5
+
+
+def test_decode_yolo_segmentation_export_drops_mask_coefficients():
+    # YOLOE prompt-free is a -seg export: (1, 4 + C + 32, anchors). Mask coefficients must not be
+    # read as class scores (a large coefficient would otherwise become a fake class).
+    out = np.zeros((1, 4 + 2 + 32, 40), dtype=np.float32)
+    out[0, :6, 0] = [50, 50, 20, 20, 0.0, 0.8]
+    out[0, 6:, :] = 5.0  # big mask coefficients everywhere
+    rows = decode_yolo(out, conf=0.25, iou=0.45, mask_dims=32)
+    assert rows.shape == (1, 6)
+    assert rows[0][5] == 1 and abs(rows[0][4] - 0.8) < 1e-6
+
+
+def test_decode_yolo_end_to_end_segmentation_export():
+    out = np.zeros((1, 300, 6 + 32), dtype=np.float32)
+    out[0, 0, :6] = [10, 10, 30, 30, 0.9, 3]
+    rows = decode_yolo(out, conf=0.25, iou=0.45, mask_dims=32)
+    assert rows.shape == (1, 6) and rows[0].tolist()[5] == 3

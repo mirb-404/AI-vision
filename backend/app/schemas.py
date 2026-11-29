@@ -143,7 +143,7 @@ class Detection(BaseModel):
     class_id: int
     score: float
     box: Box
-    model: str = "yolo"  # which detector found it ("yolo", "yolo_coco", "owlv2")
+    model: str = "yolo"  # which detector found it ("yolo", "yolo_coco", "yolo_open", "owlv2")
 
 
 class DetectResponse(BaseModel):

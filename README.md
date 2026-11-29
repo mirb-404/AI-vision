@@ -73,7 +73,7 @@ Data (SQLite DB and uploaded images) goes to `./data/`. Change the location with
 
 ## Workflow
 
-1. Create a project and add labels. Auto-label merges two detectors: YOLOv8s trained on Open Images V7 (601 classes, e.g. Man, Human face, Helmet, Footwear) and YOLO26n on COCO (80 classes, fills in what the first misses). Matching names map automatically. Once a project has labels, the AI only suggests those. With **Exact outlines** on (default), SAM traces every AI label along the object's edge. Labels it does not know ("rhino", "scratch") are searched by name with OWLv2, so suggestions work for custom labels too.
+1. Create a project and add labels. Auto-label merges two detectors: YOLOv8s trained on Open Images V7 (601 classes, e.g. Man, Human face, Helmet, Footwear) and YOLO26n on COCO (80 classes, fills in what the first misses), plus YOLOE prompt-free (4585 names) so most images get marks even outside those lists; a wrong name is one rename. Matching names map automatically. Once a project has labels, the AI only suggests those. With **Exact outlines** on (default), SAM traces every AI label along the object's edge. Labels it does not know ("rhino", "scratch") are searched by name with OWLv2, so suggestions work for custom labels too.
 2. Upload images by dragging them in or choosing files.
 3. Choose **AI-assisted** or **Manual** mode and enter an optional participant id for the effort study.
 4. Annotate:
@@ -103,4 +103,4 @@ Main routes: `/api/projects`, `/api/projects/{id}/images`, `/api/images/{id}/ann
 
 ## Models and citations
 
-See [models/README.md](models/README.md). In short: SAM 2.1 (Apache-2.0), YOLO by Ultralytics (AGPL-3.0), OWLv2 (Apache-2.0), ONNX Runtime (MIT), Hugging Face tokenizers (Apache-2.0). The UI, data model, export and effort logging are written from scratch. No existing annotation tool is forked or wrapped.
+See [models/README.md](models/README.md). In short: SAM 2.1 (Apache-2.0), YOLO and YOLOE by Ultralytics (AGPL-3.0), OWLv2 (Apache-2.0), ONNX Runtime (MIT), Hugging Face tokenizers (Apache-2.0). The UI, data model, export and effort logging are written from scratch. No existing annotation tool is forked or wrapped.
