@@ -61,7 +61,8 @@ def segment(image_id: int, body: SegmentRequest, db: Session = Depends(get_sessi
         b = body.box
         box = (b.x, b.y, b.x + b.w, b.y + b.h)
     points = [(p.x, p.y, p.label) for p in body.points]
-    polygon, score, decode_ms, embed_ms = sam.segment(image_id, config.IMAGES_DIR / image.stored_name, points, box)
+    polygon, score, decode_ms, embed_ms = sam.segment(image_id, config.IMAGES_DIR / image.stored_name, points, box,
+                                                      body.exclude)
     if embed_ms:
         _log_inference(db, image.project_id, image_id, "sam", "encoder", embed_ms)
     _log_inference(db, image.project_id, image_id, "sam", "decoder", decode_ms)
@@ -346,6 +347,8 @@ def _store_found(db: Session, target: Image, label: Label, kind: str, found: lis
     any_arr = np.stack([_annotation_box(a) for a in marked] + list(exclude)) if marked or exclude else empty
     same = [_annotation_box(a) for a in marked if a.label_id == label.id] + list(exclude)
     same_arr = np.stack(same) if same else empty
+    # Outlines already on the image: a new outline does not take their pixels (postprocess.carve).
+    outlines = [list(a.geometry["points"]) for a in marked if a.kind == "polygon"]
 
     sam = None
     if kind == "polygon":
@@ -369,9 +372,11 @@ def _store_found(db: Session, target: Image, label: Label, kind: str, found: lis
         box = {"x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1}
         polygon = [x1, y1, x2, y1, x2, y2, x1, y2]
         if sam is not None:
-            outline, _, _, _ = sam.segment(target.id, config.IMAGES_DIR / target.stored_name, [], (x1, y1, x2, y2))
+            outline, _, _, _ = sam.segment(target.id, config.IMAGES_DIR / target.stored_name, [], (x1, y1, x2, y2),
+                                           outlines)
             if len(outline) >= 6:
                 polygon = outline
+                outlines.append(outline)
         region_out = SimilarRegion(polygon=polygon, box=box, score=score)
         if save:
             region_out.id = uuid.uuid4().hex

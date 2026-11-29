@@ -6,6 +6,8 @@ export type Tool = 'select' | 'box' | 'polygon' | 'smart' | 'erase' | 'pan'
 
 export interface Proposal extends Detection {
   id: string
+  /** The AI's name when the user accepted the box under another name (rename in the panel). */
+  renamedFrom?: string
 }
 
 interface AnnotateState {

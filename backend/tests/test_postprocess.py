@@ -64,3 +64,34 @@ def test_decode_yolo_end_to_end_segmentation_export():
     out[0, 0, :6] = [10, 10, 30, 30, 0.9, 3]
     rows = decode_yolo(out, conf=0.25, iou=0.45, mask_dims=32)
     assert rows.shape == (1, 6) and rows[0].tolist()[5] == 3
+
+
+def test_carve_removes_pixels_owned_by_another_outline():
+    from app.inference.postprocess import carve
+    # Horse mask 0..100 x 40..100; the rider's outline covers the top-middle 40..60 x 20..60.
+    mask = np.zeros((120, 120), bool)
+    mask[40:100, 0:100] = True
+    mask[20:40, 40:60] = True  # SAM also traced the rider's upper body
+    rider = [40, 20, 60, 20, 60, 60, 40, 60]
+    out = carve(mask, [rider])
+    assert not out[30, 50] and not out[50, 50]   # rider pixels gone
+    assert out[80, 10] and out[50, 90]           # horse kept
+
+
+def test_carve_keeps_mask_inside_a_bigger_outline():
+    from app.inference.postprocess import carve
+    # Tracing the rider while the (bad) horse outline already covers the rider: the rider stays.
+    mask = np.zeros((120, 120), bool)
+    mask[20:60, 40:60] = True
+    horse_with_rider = [0, 0, 110, 0, 110, 110, 0, 110]
+    assert carve(mask, [horse_with_rider]).sum() == mask.sum()
+
+
+def test_carve_is_undone_when_it_would_split_the_object():
+    from app.inference.postprocess import carve
+    # Car 0..100 wide; a person stands in the middle, top to bottom: cutting would leave two halves,
+    # and an outline keeps one piece, so half the car would be lost. The cut is undone.
+    mask = np.zeros((60, 100), bool)
+    mask[10:50, 0:100] = True
+    person = [40, 0, 60, 0, 60, 59, 40, 59]
+    assert carve(mask, [person]).sum() == mask.sum()

@@ -1,12 +1,15 @@
+import { useState } from 'react'
 import { btnSecondary } from '../lib/ui'
 import { useAnnotate, type Proposal } from '../store/annotate'
 
 /**
  * The AI assistant panel (YOLO pre-labels). Simple view: two plain switches and "Is this a …?"
  * questions. Expert view adds the confidence slider and score percentages.
+ * Each question has Yes / Rename / No: when the box is right but the name is wrong, Rename keeps
+ * the box under the name the user types (an existing label, or a new one the user creates).
  */
 export function ProposalPanel({ available, detail, detecting, simple, autoSuggest, onAutoSuggest, autoAccept,
-                                onAutoAccept, outlines, outlinesAvailable, onOutlines, onDetect, onAccept, onReject }: {
+                                onAutoAccept, outlines, outlinesAvailable, onOutlines, onDetect, onAccept, onReject, labelNames }: {
   available: boolean
   detail?: string
   detecting: boolean
@@ -22,9 +25,18 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
   onDetect: () => void
   onAccept: (items: Proposal[]) => void
   onReject: (items: Proposal[]) => void
+  /** Project label names, offered while renaming a suggestion. */
+  labelNames: string[]
 }) {
   const { proposals, confThreshold, setConfThreshold, selectedProposalId, selectProposal } = useAnnotate()
   const visible = proposals.filter((p) => p.score >= confThreshold).sort((a, b) => b.score - a.score)
+  const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null)
+  const acceptAs = (p: Proposal, name: string) => {
+    const n = name.trim()
+    setRenaming(null)
+    if (!n) return
+    onAccept([n.toLowerCase() === p.label.toLowerCase() ? p : { ...p, label: n, renamedFrom: p.label }])
+  }
 
   return (
     <section className="space-y-2">
@@ -82,8 +94,28 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
           {!simple && (
             <p className="text-xs text-neutral-500">{proposals.length - visible.length} hidden below threshold.</p>
           )}
+          <datalist id="proposal-label-names">
+            {labelNames.map((n) => <option key={n} value={n} />)}
+          </datalist>
           <ul className="max-h-48 space-y-1 overflow-y-auto">
-            {visible.map((p, i) => (
+            {visible.map((p, i) => renaming?.id === p.id ? (
+              <li key={p.id} className="flex items-center gap-1 rounded bg-yellow-400/15 px-2 py-1 text-xs">
+                <input autoFocus list="proposal-label-names" value={renaming.text} aria-label={`New name for the ${p.label}`}
+                       placeholder={`What is it? (AI said ${p.label})`}
+                       onChange={(e) => setRenaming({ id: p.id, text: e.target.value })}
+                       onKeyDown={(e) => {
+                         e.stopPropagation() // typing must not trigger editor shortcuts
+                         if (e.key === 'Enter') acceptAs(p, renaming.text)
+                         if (e.key === 'Escape') setRenaming(null)
+                       }}
+                       className="min-w-0 flex-1 rounded border border-neutral-400 bg-white px-1.5 py-0.5 text-neutral-900 outline-none focus:border-neutral-900" />
+                <button className="rounded px-1 text-emerald-600 hover:bg-emerald-400/10 disabled:opacity-40"
+                        disabled={!renaming.text.trim()} title="Keep the box with this name (Enter)"
+                        onClick={() => acceptAs(p, renaming.text)}>✓ Save</button>
+                <button className="rounded px-1 text-neutral-600 hover:bg-neutral-200" title="Cancel (Esc)"
+                        onClick={() => setRenaming(null)}>Cancel</button>
+              </li>
+            ) : (
               <li key={p.id} style={{ animationDelay: `${Math.min(i, 12) * 80}ms` }}
                   onClick={() => selectProposal(p.id)}
                   className={`flex animate-fade-up cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs ${
@@ -93,6 +125,10 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
                 <button className="rounded px-1 text-emerald-600 hover:bg-emerald-400/10 hover:text-emerald-700"
                         title="Yes, keep it (A)" aria-label={`Yes, it is a ${p.label}`}
                         onClick={(e) => { e.stopPropagation(); onAccept([p]) }}>{simple ? '✓ Yes' : '✓'}</button>
+                <button className="rounded px-1 text-neutral-700 hover:bg-yellow-400/20 hover:text-neutral-950"
+                        title="Right box, wrong name: type what it is" aria-label={`Rename the ${p.label}`}
+                        onClick={(e) => { e.stopPropagation(); selectProposal(p.id); setRenaming({ id: p.id, text: '' }) }}>
+                  {simple ? '✎ Rename' : '✎'}</button>
                 <button className="rounded px-1 text-red-600 hover:bg-red-400/10 hover:text-red-700"
                         title="No, remove it (Del)" aria-label="No, remove it"
                         onClick={(e) => { e.stopPropagation(); onReject([p]) }}>{simple ? '✕ No' : '✕'}</button>

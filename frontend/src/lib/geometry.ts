@@ -1,4 +1,4 @@
-import type { Annotation, BoxGeom } from '../api/types'
+import type { Annotation, BoxGeom, PolygonGeom } from '../api/types'
 
 /** Random id that also works on plain-HTTP origins (crypto.randomUUID needs a secure context). */
 export function uid(): string {
@@ -74,4 +74,15 @@ export function unionBox(a: BoxGeom, b: BoxGeom): BoxGeom {
   const x = Math.min(a.x, b.x)
   const y = Math.min(a.y, b.y)
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }
+}
+
+/**
+ * Outlines (polygon marks) overlapping `box`, as flat point lists, for SAM's `exclude`: a new
+ * outline does not take pixels another outline already owns (a rider is not part of the horse).
+ * Boxes are not passed: a rectangle also covers background, so cutting it out would cut the object.
+ */
+export function outlinesOver(box: BoxGeom, marks: Annotation[], skipId?: string | null): number[][] {
+  return marks
+    .filter((a) => a.kind === 'polygon' && a.id !== skipId && boxIou(box, boundingBox(a)) > 0)
+    .map((a) => (a.geometry as PolygonGeom).points)
 }

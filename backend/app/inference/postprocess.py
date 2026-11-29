@@ -23,6 +23,59 @@ def mask_to_polygon(mask: np.ndarray, tolerance: float = 0.0015) -> list[float]:
     return [float(v) for v in approx.flatten()]
 
 
+OWNER_SHARE = 0.8  # an outline covering this much of the new mask is the same object (or its parent)
+MIN_LEFT = 0.2     # carving that leaves less than this of the mask is undone
+ONE_PIECE = 0.9    # the largest piece must hold this much of a carved mask, else the cut is undone
+
+
+def _largest_share(mask: np.ndarray) -> float:
+    """Share of the mask's pixels in its largest connected piece (1.0 = one piece)."""
+    n, _, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return 1.0
+    areas = stats[1:, cv2.CC_STAT_AREA]
+    return float(areas.max() / areas.sum())
+
+
+def carve(mask: np.ndarray, exclude: list[list[float]]) -> np.ndarray:
+    """Remove from `mask` the pixels already owned by other outlines: one pixel, one object.
+
+    A rider on a horse: SAM given the horse's box also traces the rider; with the rider's outline in
+    `exclude` the horse comes back without the rider. An outline covering >= OWNER_SHARE of the new
+    mask is not carved (the new mask lies inside it: a part, or the same object, which the duplicate
+    rule handles). If carving would leave < MIN_LEFT of the mask, the mask is returned unchanged.
+    An outline holds one piece (mask_to_polygon keeps the largest), so a cut that splits the object
+    (a person in front of a car, car visible on both sides) would drop a part: then the cut is
+    undone too, and the overlap is kept rather than losing part of the object.
+    Works inside the mask's bounding box, so large images and many outlines stay cheap.
+    """
+    ys, xs = np.nonzero(mask)
+    if not len(ys) or not exclude:
+        return mask
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    crop = mask[y0:y1, x0:x1].astype(bool)
+    area = int(crop.sum())
+    out = crop.copy()
+    for poly in exclude:
+        pts = np.asarray(poly, dtype=np.float64).reshape(-1, 2)
+        if len(pts) < 3 or pts[:, 0].max() < x0 or pts[:, 0].min() >= x1 or pts[:, 1].max() < y0 or pts[:, 1].min() >= y1:
+            continue
+        shape = np.zeros(crop.shape, dtype=np.uint8)
+        cv2.fillPoly(shape, [np.round(pts - [x0, y0]).astype(np.int32)], 1)
+        owned = shape.astype(bool)
+        overlap = int((crop & owned).sum())
+        if overlap == 0 or overlap >= OWNER_SHARE * area:
+            continue
+        out &= ~owned
+    if out.sum() < MIN_LEFT * area:
+        return mask
+    if _largest_share(out) < min(ONE_PIECE, _largest_share(crop)):
+        return mask
+    result = np.zeros(mask.shape, dtype=bool)
+    result[y0:y1, x0:x1] = out
+    return result
+
+
 def nms(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float) -> list[int]:
     """Greedy non-maximum suppression on xyxy boxes. Returns kept indices."""
     order = scores.argsort()[::-1]

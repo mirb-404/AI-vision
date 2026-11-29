@@ -13,7 +13,7 @@ import { ProposalPanel } from '../components/ProposalPanel'
 import { Toolbar, TOOLS } from '../components/Toolbar'
 import { HelpButton, Tour, useTour, type TourStep } from '../components/Tour'
 import { effort } from '../lib/effort'
-import { boundingBox, boxIou, isDuplicate, nextColor, uid, unionBox } from '../lib/geometry'
+import { boundingBox, boxIou, isDuplicate, nextColor, outlinesOver, uid, unionBox } from '../lib/geometry'
 import { isAiCleared, setAiCleared } from '../lib/aiCleared'
 import { loadSettings, saveSetting } from '../lib/settings'
 import { btnPrimary, btnSecondary, statusStyle } from '../lib/ui'
@@ -194,7 +194,10 @@ export function AnnotatePage() {
     }
     const seq = ++segmentSeq.current
     setSmartBusy(true)
-    api.segment(image.id, smartPoints, smartBox)
+    // Pixels of other outlines are not taken (box prompt only: a click marks one spot).
+    const { annotations: marks, smartReplaceId } = useAnnotate.getState()
+    const exclude = smartBox ? outlinesOver(smartBox, marks, smartReplaceId) : []
+    api.segment(image.id, smartPoints, smartBox, exclude)
       .then((r) => seq === segmentSeq.current && useAnnotate.getState().setSmartPreview({ polygon: r.polygon, score: r.score }))
       .catch((e) => seq === segmentSeq.current && setError(`SAM: ${e.message}`))
       .finally(() => seq === segmentSeq.current && setSmartBusy(false))
@@ -266,7 +269,8 @@ export function AnnotatePage() {
     } else {
       let points = [box.x, box.y, box.x + box.w, box.y, box.x + box.w, box.y + box.h, box.x, box.y + box.h]
       if (samReady) {
-        const poly = await api.segment(id, [], box).then((r) => r.polygon).catch(() => null)
+        const others = useAnnotate.getState().annotations
+        const poly = await api.segment(id, [], box, outlinesOver(box, others, targetId)).then((r) => r.polygon).catch(() => null)
         if (imageIdRef.current !== id) return
         if (poly && poly.length >= 6) points = poly
       }
@@ -320,18 +324,37 @@ export function AnnotatePage() {
       const a: Annotation = { id: uid(), kind: 'box', geometry: p.box, label_id: labelId, source: 'ai', score: p.score }
       created.push(a)
       store.removeProposal(p.id)
-      effort.log('proposal_accepted', { score: p.score, label: p.label, class_id: p.class_id, auto }, a.id)
+      effort.log('proposal_accepted', { score: p.score, label: p.label, class_id: p.class_id, auto,
+                                        ...(p.renamedFrom ? { renamed_from: p.renamedFrom } : {}) }, a.id)
     }
     if (!created.length) return
     // Exact outlines: SAM traces each accepted box along the object's edge (the image is read once,
     // each box then costs a few ms). A box SAM cannot trace stays a box.
+    // Smaller boxes first, each one excluding the outlines traced before it: a rider is traced
+    // before the horse, so the horse's outline comes back without the rider (one pixel, one object).
+    // Traced in waves: a box waits only for smaller boxes overlapping it, so boxes that touch
+    // nothing are all traced at once (one round trip, not one per box).
     if (outlines && samReady && id != null) {
-      const traced = await Promise.all(created.map((a) =>
-        api.segment(id, [], a.geometry as BoxGeom).then((r) => r.polygon).catch(() => null)))
-      if (imageIdRef.current !== id) return
-      traced.forEach((poly, i) => {
-        if (poly && poly.length >= 6) created[i] = { ...created[i], kind: 'polygon', geometry: { points: poly } }
-      })
+      const boxOf = (i: number) => created[i].geometry as BoxGeom
+      const area = (i: number) => boxOf(i).w * boxOf(i).h
+      let left = created.map((_, i) => i)
+      const traced: Annotation[] = []
+      while (left.length) {
+        const wave = left.filter((i) => !left.some((j) => j !== i && area(j) < area(i) && boxIou(boxOf(i), boxOf(j)) > 0))
+        const ready = wave.length ? wave : [left[0]] // equal-size overlapping boxes: never stall
+        const marks = [...useAnnotate.getState().annotations, ...traced]
+        const polys = await Promise.all(ready.map((i) =>
+          api.segment(id, [], boxOf(i), outlinesOver(boxOf(i), marks)).then((r) => r.polygon).catch(() => null)))
+        if (imageIdRef.current !== id) return
+        ready.forEach((i, k) => {
+          const poly = polys[k]
+          if (poly && poly.length >= 6) {
+            created[i] = { ...created[i], kind: 'polygon', geometry: { points: poly } }
+            traced.push(created[i])
+          }
+        })
+        left = left.filter((i) => !ready.includes(i))
+      }
     }
     store.add(created)
     effort.commit(created, auto ? 'auto' : 'proposal')
@@ -771,6 +794,7 @@ export function AnnotatePage() {
               onDetect={runDetector}
               onAccept={acceptProposals}
               onReject={rejectProposals}
+              labelNames={labels.map((l) => l.name)}
             />
             </div>
           ) : (

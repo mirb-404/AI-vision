@@ -115,6 +115,9 @@ class PromptPoint(BaseModel):
 class SegmentRequest(BaseModel):
     points: list[PromptPoint] = Field(default_factory=list, max_length=50)
     box: Box | None = None
+    # Outlines of other marks (flat x, y lists): their pixels are cut out of the result,
+    # so one pixel belongs to one object (a rider is not part of the horse).
+    exclude: list[list[float]] = Field(default_factory=list, max_length=500)
 
     @model_validator(mode="after")
     def need_prompt(self) -> "SegmentRequest":
