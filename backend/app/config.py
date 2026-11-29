@@ -32,6 +32,11 @@ OWL_MODEL = MODELS_DIR / os.getenv("OWL_MODEL", "owlv2.onnx")
 OWL_TEXT_MODEL = MODELS_DIR / os.getenv("OWL_TEXT_MODEL", "owlv2_text.onnx")
 OWL_TOKENIZER = MODELS_DIR / os.getenv("OWL_TOKENIZER", "owlv2_tokenizer.json")
 
+# Suggestion vocabulary searched by OWLv2 text queries on every image (medical, animal names...).
+# One name per line; "" turns it off. Suggestions only: the user confirms each one.
+_vocab = os.getenv("VOCABULARY_FILE", str(Path(__file__).resolve().parent / "inference" / "vocabulary.txt"))
+VOCABULARY_FILE = Path(_vocab) if _vocab else None
+
 # Comma-separated ONNX Runtime providers, tried in order.
 ORT_PROVIDERS = [p.strip() for p in os.getenv("ORT_PROVIDERS", "CPUExecutionProvider").split(",") if p.strip()]
 

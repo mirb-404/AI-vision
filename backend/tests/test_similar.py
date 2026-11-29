@@ -200,3 +200,37 @@ def test_detect_adds_open_vocab_boxes_for_unknown_labels(client, monkeypatch):
     client.post(f"/api/projects/{pid}/labels", json={"name": "ball", "color": "#00ff00"})
     out = client.post(f"/api/projects/{pid}/auto-label", json={"conf": 0.25}).json()
     assert out["annotations_created"] == 3 and out["labels_created"] == []
+
+
+def test_vocabulary_suggests_names_no_detector_knows(client, monkeypatch, tmp_path):
+    from app import config
+    from app.inference import registry
+
+    pid, _, image = _setup(client)
+    iid = image["id"]
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_text("# test vocabulary\nball\ncat   # known to YOLO: skipped\nball\n", encoding="utf-8")
+    monkeypatch.setattr(config, "VOCABULARY_FILE", vocab)
+    monkeypatch.setattr(registry, "get_yolo", lambda: _FakeYoloCat())
+    monkeypatch.setattr(registry, "get_owl", lambda: _FakeOwl())
+    monkeypatch.setattr(registry, "get_owl_text", lambda: _FakeText())
+
+    dets = client.post(f"/api/images/{iid}/detect", json={}).json()["detections"]
+    vocab_dets = [d for d in dets if d["model"] == "owlv2_vocab"]
+    assert vocab_dets and {d["label"] for d in vocab_dets} == {"ball"}
+    assert all(0.4 <= d["score"] <= 1.0 and d["class_id"] == -1 for d in vocab_dets)
+    assert [d["label"] for d in dets if d["model"] != "owlv2_vocab"] == ["cat"]
+
+    off = client.post(f"/api/images/{iid}/detect", json={"vocabulary": False}).json()["detections"]
+    assert all(d["model"] != "owlv2_vocab" for d in off)
+    # A project label with the same name is searched by the label path, not twice.
+    both = client.post(f"/api/images/{iid}/detect", json={"names": ["ball"]}).json()["detections"]
+    assert not [d for d in both if d["model"] == "owlv2_vocab"]
+
+
+def test_vocabulary_file_parsing(tmp_path):
+    from app.inference.vocabulary import load_names
+    f = tmp_path / "v.txt"
+    f.write_text("# c\n\nRed blood cell\nred blood cell\n  snow leopard  # cat\n", encoding="utf-8")
+    assert load_names(f) == ["Red blood cell", "snow leopard"]
+    assert load_names(None) == [] and load_names(tmp_path / "missing.txt") == []

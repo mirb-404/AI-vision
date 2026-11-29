@@ -141,6 +141,8 @@ class DetectRequest(BaseModel):
     names: list[str] = Field(default_factory=list, max_length=50)
     # Also look for the user's saved patterns ("xbox" saved in another project).
     patterns: bool = True
+    # Also look for the suggestion vocabulary (inference/vocabulary.txt: medical, animal names).
+    vocabulary: bool = True
 
 
 class Detection(BaseModel):
@@ -148,7 +150,7 @@ class Detection(BaseModel):
     class_id: int
     score: float
     box: Box
-    model: str = "yolo"  # which detector found it ("yolo", "yolo_coco", "yolo_open", "owlv2")
+    model: str = "yolo"  # which detector found it ("yolo", "yolo_coco", "yolo_open", "owlv2", "owlv2_vocab", "pattern")
 
 
 class DetectResponse(BaseModel):

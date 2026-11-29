@@ -155,7 +155,7 @@ class OwlTextEncoder:
         emb = emb / (np.linalg.norm(emb) + 1e-6)
         with self._lock:
             self._cache[key] = emb
-            while len(self._cache) > 256:
+            while len(self._cache) > 512:  # room for the whole suggestion vocabulary
                 self._cache.popitem(last=False)
         return emb, latency
 

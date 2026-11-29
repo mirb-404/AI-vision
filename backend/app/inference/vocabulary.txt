@@ -1,0 +1,110 @@
+# Suggestion vocabulary: names OWLv2 looks for by itself in every image (open-vocabulary, no training).
+# These are suggestions only: they show as yellow "Is this a ...?" questions and become a project
+# label only when the user says Yes. Edit freely; one name per line, "#" starts a comment.
+# Names the YOLO detectors already know are skipped (YOLO handles them).
+# File: VOCABULARY_FILE env var (default this file); VOCABULARY_FILE="" turns it off.
+
+# --- medical and microscopy ---
+cell
+red blood cell
+white blood cell
+platelet
+bacteria
+nucleus
+parasite
+worm
+tumor
+polyp
+lesion
+mole
+wound
+fracture
+lung
+heart
+brain
+kidney
+liver
+bone
+rib
+spine
+skull
+tooth
+blood vessel
+x-ray
+pill
+syringe
+surgical instrument
+stethoscope
+
+# --- animals ---
+lion
+tiger
+leopard
+cheetah
+jaguar
+snow leopard
+wolf
+fox
+deer
+moose
+bison
+buffalo
+rhinoceros
+hippopotamus
+kangaroo
+koala
+panda
+red panda
+polar bear
+monkey
+gorilla
+chimpanzee
+orangutan
+camel
+llama
+goat
+donkey
+pig
+rabbit
+squirrel
+raccoon
+otter
+beaver
+hedgehog
+bat
+mouse
+owl
+eagle
+hawk
+parrot
+penguin
+flamingo
+swan
+duck
+goose
+chicken
+peacock
+pigeon
+crow
+hummingbird
+snake
+lizard
+crocodile
+turtle
+frog
+shark
+whale
+dolphin
+seal
+octopus
+jellyfish
+crab
+starfish
+fish
+butterfly
+bee
+spider
+ant
+beetle
+dragonfly
+snail

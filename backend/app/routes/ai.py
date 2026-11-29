@@ -10,6 +10,7 @@ from .. import config
 from ..db import get_session
 from ..inference import owl as owl_lib
 from ..inference import registry
+from ..inference import vocabulary as vocab_lib
 from ..inference.sam import load_rgb
 from ..schemas import (AiStatus, AutoLabelRequest, AutoLabelResponse, DetectRequest, DetectResponse,
                        EmbedResponse, NextImage, NextImagesResponse, SegmentRequest, SegmentResponse, SimilarRegion, SimilarRequest,
@@ -116,13 +117,41 @@ def detect(image_id: int, body: DetectRequest, db: Session = Depends(get_session
     extra, ms_owl = open_vocab_detections(image, body.names, {n.lower() for n in yolo.names.values()})
     if ms_owl:
         _log_inference(db, image.project_id, image_id, "owlv2", "detect_text", ms_owl)
+    known = {n.lower() for n in yolo.names.values()} | {n.strip().lower() for n in body.names}
+    vocab, ms_voc = vocabulary_detections(image, known) if body.vocabulary else ([], 0.0)
+    if ms_voc:
+        _log_inference(db, image.project_id, image_id, "owlv2", "detect_vocabulary", ms_voc)
+    extra = extra + vocab
     saved, ms_pat = pattern_detections(db, image) if body.patterns else ([], 0.0)
     if ms_pat:
         _log_inference(db, image.project_id, image_id, "owlv2", "detect_pattern", ms_pat)
     if saved:  # a name found by a saved pattern and by a text query: keep the pattern's box
         extra = [d for d in extra if not any(
             s["label"].lower() == d["label"].lower() and _box_iou(s["box"], d["box"]) >= 0.5 for s in saved)]
-    return DetectResponse(detections=saved + detections + extra, latency_ms=ms + ms_owl + ms_pat)
+    return DetectResponse(detections=saved + detections + extra, latency_ms=ms + ms_owl + ms_pat + ms_voc)
+
+
+def vocabulary_detections(image: Image, known: set[str]) -> tuple[list[dict], float]:
+    """Suggestions for the vocabulary names (inference/vocabulary.txt) that neither YOLO nor the
+    project's labels already cover: medical and animal names the detectors have no class for.
+    Returns ([], 0) when the file is off or OWLv2 (image + text) is not installed."""
+    names = [n for n in vocab_lib.load_names(config.VOCABULARY_FILE) if n.lower() not in known]
+    if not names:
+        return [], 0.0
+    try:
+        owl, text = registry.get_owl(), registry.get_owl_text()
+    except registry.ModelUnavailable:
+        return [], 0.0
+    patches, _, ms = owl.embed(image.id, config.IMAGES_DIR / image.stored_name)
+    found, ms_text = vocab_lib.detect(patches, names, text.encode)
+    out = []
+    for d in found:
+        x1, y1, x2, y2 = (float(v) for v in d["box_xyxy"])
+        x1, y1, x2, y2 = max(x1, 0.0), max(y1, 0.0), min(x2, float(image.width)), min(y2, float(image.height))
+        if x2 - x1 >= 1 and y2 - y1 >= 1:
+            out.append({"label": d["label"], "class_id": -1, "score": d["score"], "model": "owlv2_vocab",
+                        "box": {"x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1}})
+    return out, ms + ms_text
 
 
 def _box_iou(a: dict, b: dict) -> float:
