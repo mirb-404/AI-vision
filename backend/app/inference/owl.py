@@ -54,6 +54,13 @@ def box_iou(boxes: np.ndarray, box: np.ndarray) -> np.ndarray:
     return inter / np.maximum(union, 1e-9)
 
 
+def prototype(queries: list[np.ndarray]) -> np.ndarray:
+    """Average of unit query embeddings, renormalised: one query for several examples of a kind.
+    OWL-ViT: 1 -> 10 image exemplars gave +5 to +6 AP50 (Minderer et al., ECCV 2022)."""
+    q = np.mean(np.stack(queries), axis=0)
+    return q / (np.linalg.norm(q) + 1e-6)
+
+
 def select_query(patches: dict[str, np.ndarray], example: np.ndarray) -> np.ndarray:
     """Query embedding for an example box (xyxy pixels).
 
@@ -97,7 +104,7 @@ def auto_threshold(patches: dict[str, np.ndarray], query: np.ndarray, example: n
 
 
 def detect_like(patches: dict[str, np.ndarray], query: np.ndarray, threshold: float,
-                nms_iou: float = 0.3, max_dets: int = 100) -> list[tuple[np.ndarray, float]]:
+                nms_iou: float = 0.3, max_dets: int = 300) -> list[tuple[np.ndarray, float]]:
     """Boxes (xyxy pixels) of objects of the query's kind, after threshold and NMS, best first."""
     scores = score_patches(patches, query)
     keep = np.nonzero(scores >= threshold)[0]
@@ -113,7 +120,19 @@ def detect_like(patches: dict[str, np.ndarray], query: np.ndarray, threshold: fl
 
 
 TEXT_LEN = 16  # OWLv2 text encoder context length (max_position_embeddings)
-TEXT_PROMPT = "a photo of a {}"  # CLIP-style prompt, as in the OWL-ViT / Hugging Face examples
+# Prompt ensemble: a name is encoded with each template and the unit embeddings are averaged.
+# OWL-ViT evaluates with an ensemble of CLIP's 7 best templates; dropping it cost 2.8 LVIS AP and
+# 5.5 AP on rare classes (Minderer et al., ECCV 2022, arXiv:2205.06230). Templates: CLIP's
+# "7 best" ImageNet set (Radford et al., 2021, github.com/openai/CLIP notebooks/Prompt_Engineering).
+TEXT_TEMPLATES = (
+    "itap of a {}.",
+    "a bad photo of the {}.",
+    "a origami {}.",
+    "a photo of the large {}.",
+    "a {} in a video game.",
+    "art of the {}.",
+    "a photo of the small {}.",
+)
 
 
 def text_threshold(strictness: float) -> float:
@@ -146,12 +165,16 @@ class OwlTextEncoder:
             if key in self._cache:
                 self._cache.move_to_end(key)
                 return self._cache[key], 0.0
-        enc = self.tokenizer.encode(TEXT_PROMPT.format(key))
-        feed = {"input_ids": np.array([enc.ids], dtype=np.int64),
-                "attention_mask": np.array([enc.attention_mask], dtype=np.int64)}
         t0 = time.perf_counter()
-        emb = np.asarray(self.session.run(None, feed)[0], dtype=np.float32).reshape(-1)
+        embs = []
+        for template in TEXT_TEMPLATES:  # one run each: the export may have a fixed batch size of 1
+            enc = self.tokenizer.encode(template.format(key))
+            feed = {"input_ids": np.array([enc.ids], dtype=np.int64),
+                    "attention_mask": np.array([enc.attention_mask], dtype=np.int64)}
+            e = np.asarray(self.session.run(None, feed)[0], dtype=np.float32).reshape(-1)
+            embs.append(e / (np.linalg.norm(e) + 1e-6))
         latency = (time.perf_counter() - t0) * 1000
+        emb = np.mean(embs, axis=0)
         emb = emb / (np.linalg.norm(emb) + 1e-6)
         with self._lock:
             self._cache[key] = emb

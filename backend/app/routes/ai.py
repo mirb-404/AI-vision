@@ -300,6 +300,10 @@ def find_similar(image_id: int, body: SimilarRequest, db: Session = Depends(get_
         query = owl_lib.select_query(src_patches, example)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+    # More examples, better search: the user's own marks of this label on the source image
+    # (drawn or fixed by the user; unchecked AI marks could be wrong) join the clicked one as
+    # an averaged prototype query.
+    query = owl_lib.prototype([query] + _own_examples(db, source, label, example, src_patches))
     threshold = owl_lib.auto_threshold(src_patches, query, example, body.strictness)
     patches, _, ms_tgt = owl.embed(target.id, config.IMAGES_DIR / target.stored_name)
     found = owl_lib.detect_like(patches, query, threshold)
@@ -373,6 +377,29 @@ def _annotation_box(a: Annotation) -> np.ndarray:
         return np.array([g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"]], dtype=np.float32)
     p = np.asarray(g["points"], dtype=np.float32).reshape(-1, 2)
     return np.array([*p.min(axis=0), *p.max(axis=0)], dtype=np.float32)
+
+
+MAX_EXAMPLES = 10  # OWL-ViT measured up to 10 exemplars
+
+
+def _own_examples(db: Session, source: Image, label: Label, example: np.ndarray,
+                  patches: dict[str, np.ndarray]) -> list[np.ndarray]:
+    """Query embeddings of the user's other marks of `label` on `source` (not the clicked one)."""
+    marks = db.exec(select(Annotation).where(Annotation.image_id == source.id,
+                                             Annotation.label_id == label.id,
+                                             Annotation.source.in_(["manual", "ai_edited"]))).all()  # type: ignore[attr-defined]
+    out = []
+    for a in marks:
+        box = _annotation_box(a)
+        if float(owl_lib.box_iou(box[None], example)[0]) >= 0.5:
+            continue  # the clicked example itself
+        try:
+            out.append(owl_lib.select_query(patches, box))
+        except ValueError:
+            continue
+        if len(out) >= MAX_EXAMPLES - 1:
+            break
+    return out
 
 
 def _store_found(db: Session, target: Image, label: Label, kind: str, found: list[tuple[np.ndarray, float]],

@@ -234,3 +234,45 @@ def test_vocabulary_file_parsing(tmp_path):
     f.write_text("# c\n\nRed blood cell\nred blood cell\n  snow leopard  # cat\n", encoding="utf-8")
     assert load_names(f) == ["Red blood cell", "snow leopard"]
     assert load_names(None) == [] and load_names(tmp_path / "missing.txt") == []
+
+
+def test_prototype_of_several_examples_is_a_unit_average():
+    q = owl.prototype([BALL, OTHER_BALL])
+    assert abs(float(np.linalg.norm(q)) - 1) < 1e-5
+    assert q @ BALL > 0.9 and q @ OTHER_BALL > 0.9 and q @ BAT < 0.3
+
+
+def test_detect_like_keeps_more_than_100_objects():
+    # A blood smear has hundreds of cells: the cap must not cut them off at 100.
+    objects = [([10 + (i % 15) * 12, 10 + (i // 15) * 12, 18 + (i % 15) * 12, 18 + (i // 15) * 12], BALL)
+               for i in range(150)]
+    patches = _scene(objects, grid=4, size=200.0)
+    found = owl.detect_like(patches, BALL, 0.5)
+    assert len(found) >= 140
+
+
+def test_text_encoder_averages_the_template_ensemble():
+    import threading
+    from collections import OrderedDict
+
+    class _Tok:
+        def encode(self, text):
+            return type("E", (), {"ids": [len(text)] + [0] * 15, "attention_mask": [1] * 16})()
+
+    class _Sess:
+        def __init__(self):
+            self.calls = 0
+
+        def run(self, _, feed):
+            self.calls += 1
+            v = np.zeros(D, dtype=np.float32)
+            v[int(feed["input_ids"][0][0]) % D] = 1.0  # each template text gives its own direction
+            return [v[None]]
+
+    enc = owl.OwlTextEncoder.__new__(owl.OwlTextEncoder)
+    enc.session, enc.tokenizer = _Sess(), _Tok()
+    enc._cache, enc._lock = OrderedDict(), threading.Lock()
+    q, ms = enc.encode("Cell")
+    assert enc.session.calls == len(owl.TEXT_TEMPLATES)
+    assert abs(float(np.linalg.norm(q)) - 1) < 1e-5
+    assert enc.encode("cell")[1] == 0.0 and enc.session.calls == len(owl.TEXT_TEMPLATES)  # cached

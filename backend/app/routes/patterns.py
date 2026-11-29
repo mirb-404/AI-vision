@@ -33,8 +33,8 @@ def _owl():
 
 @router.post("/patterns", response_model=PatternOut, status_code=201)
 def create_pattern(body: PatternCreate, db: Session = Depends(get_session)):
-    """Remember the marked object under its label's name. Several examples per name are kept;
-    an object matching any of them is suggested (different angles / colours help)."""
+    """Remember the marked object under its label's name. Several examples per name are kept and
+    searched together as their average (prototype); different angles / colours help."""
     image = image_or_404(db, body.image_id)
     label = db.get(Label, body.label_id)
     if label is None or label.project_id != image.project_id:
@@ -99,11 +99,19 @@ def pattern_detections(db: Session, image: Image) -> tuple[list[dict], float]:
     except registry.ModelUnavailable:
         return [], 0.0
     patches, _, ms = owl.embed(image.id, config.IMAGES_DIR / image.stored_name)
-    found: list[tuple[str, np.ndarray, float]] = []
+    # Several examples of one name become one prototype query (their average), with the average
+    # cut-off and top score: the OWL-ViT few-shot recipe, and fewer stray matches than one query
+    # per example.
+    groups: dict[str, list[Pattern]] = {}
     for p in patterns:
-        query = np.asarray(p.embedding, dtype=np.float32)
-        for xyxy, score in owl_lib.detect_like(patches, query, p.threshold):
-            found.append((p.name, xyxy, shown_score(score, p.threshold, p.top)))
+        groups.setdefault(p.name.lower(), []).append(p)
+    found: list[tuple[str, np.ndarray, float]] = []
+    for group in groups.values():
+        query = owl_lib.prototype([np.asarray(p.embedding, dtype=np.float32) for p in group])
+        threshold = float(np.mean([p.threshold for p in group]))
+        top = float(np.mean([p.top for p in group]))
+        for xyxy, score in owl_lib.detect_like(patches, query, threshold):
+            found.append((group[0].name, xyxy, shown_score(score, threshold, top)))
     found.sort(key=lambda f: -f[2])
     kept: list[tuple[str, np.ndarray, float]] = []
     for name, xyxy, score in found:  # one box per object and name, even with several examples saved
