@@ -149,7 +149,7 @@ def main() -> None:
     for k, (img_path, mask_path) in enumerate(items, 1):
         raw = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE)
         valid = np.ones(raw.shape, bool) if ignore is None else raw != ignore
-        gt = (raw > 0) & valid
+        gt = (raw > 127) & valid  # > 127, not > 0: JPEG masks (e.g. Kvasir-SEG) have compression noise near 0
         t0 = time.perf_counter()
         sam.embed(("enc", img_path.name), img_path)
         encoder_ms.append((time.perf_counter() - t0) * 1000)

@@ -24,7 +24,7 @@ export function Toolbar({ tool, onTool, smartEnabled, simple, onUndo, onRedo, ca
 }) {
   const base = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg transition duration-200 ease-out disabled:opacity-30'
   return (
-    <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-neutral-800 bg-neutral-950 px-2 py-1 md:w-14 md:flex-col md:border-b-0 md:border-r md:px-0 md:py-2">
+    <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b-2 border-neutral-950 bg-white md:border-r-2 px-2 py-1 md:w-14 md:flex-col md:border-b-0 md:border-r md:px-0 md:py-2">
       {(simple ? SIMPLE_TOOLS.map((id) => TOOLS.find((t) => t.id === id)!) : TOOLS).map((t) => {
         const disabled = t.id === 'smart' && !smartEnabled
         const active = tool === t.id
@@ -38,20 +38,20 @@ export function Toolbar({ tool, onTool, smartEnabled, simple, onUndo, onRedo, ca
             disabled={disabled}
             onClick={() => onTool(t.id)}
             className={`${base} ${active
-              ? 'animate-tool-pop bg-white text-neutral-950 shadow-md shadow-white/10'
-              : 'text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100'} ${
-              t.id === 'smart' && !disabled && !active ? '!text-cyan-300' : ''}`}
+              ? 'animate-tool-pop bg-neutral-950 text-yellow-400 shadow-md shadow-black/20'
+              : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'} ${
+              t.id === 'smart' && !disabled && !active ? '!text-cyan-700' : ''}`}
           >
             {t.icon}
           </button>
         )
       })}
-      <div className="mx-1 h-8 w-px shrink-0 bg-neutral-800 md:mx-0 md:my-2 md:h-px md:w-8" />
+      <div className="mx-1 h-8 w-px shrink-0 bg-neutral-200 md:mx-0 md:my-2 md:h-px md:w-8" />
       <div data-tour="history" className="flex gap-1 md:flex-col">
         <button title="Undo (Ctrl+Z)" aria-label="Undo" onClick={onUndo} disabled={!canUndo}
-                className={`${base} text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100`}>↶</button>
+                className={`${base} text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900`}>↶</button>
         <button title="Redo (Ctrl+Y)" aria-label="Redo" onClick={onRedo} disabled={!canRedo}
-                className={`${base} text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100`}>↷</button>
+                className={`${base} text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900`}>↷</button>
       </div>
     </nav>
   )

@@ -2,9 +2,9 @@ import type { Annotation, Label, Source } from '../api/types'
 import { useAnnotate } from '../store/annotate'
 
 const SOURCE_BADGE: Record<Source, { text: string; cls: string }> = {
-  manual: { text: 'you', cls: 'bg-neutral-700 text-neutral-200' },
-  ai: { text: '✦ AI', cls: 'bg-cyan-500/20 text-cyan-300' },
-  ai_edited: { text: '✦ AI · fixed', cls: 'bg-amber-500/20 text-amber-300' },
+  manual: { text: 'you', cls: 'bg-neutral-300 text-neutral-800' },
+  ai: { text: '✦ AI', cls: 'bg-cyan-500/20 text-cyan-700' },
+  ai_edited: { text: '✦ AI · fixed', cls: 'bg-amber-500/20 text-amber-700' },
 }
 
 export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFindSimilar }: {
@@ -19,7 +19,7 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
 
   return (
     <section className="space-y-1.5">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-600">
         {simple ? 'Objects on this image' : 'Annotations'} ({annotations.length})
       </h3>
       {annotations.length === 0 && (
@@ -33,25 +33,25 @@ export function AnnotationList({ labels, samEnabled, alikeEnabled, simple, onFin
           return (
             <li key={a.id} onClick={() => { select(a.id); useAnnotate.getState().setTool('select') }}
                 className={`flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-xs ${
-                  a.id === selectedId ? 'bg-neutral-800 ring-1 ring-neutral-600' : 'hover:bg-neutral-900'}`}>
+                  a.id === selectedId ? 'bg-neutral-200 ring-1 ring-neutral-400' : 'hover:bg-neutral-100'}`}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: colorOf(a.label_id) }} />
               <select value={a.label_id} onClick={(e) => e.stopPropagation()}
                       onChange={(e) => update(a.id, { label_id: Number(e.target.value) })}
-                      className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5">
+                      className="min-w-0 flex-1 rounded border border-neutral-300 bg-neutral-100 px-1 py-0.5">
                 {labels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
               {!simple && <span className="text-neutral-500">{a.kind === 'box' ? '▭' : '⬠'}</span>}
               <span className={`rounded px-1 py-0.5 ${badge.cls}`}>{badge.text}</span>
               {a.kind === 'box' && samEnabled && (
-                <button title="Outline this object exactly with AI" className="text-cyan-300 hover:text-cyan-200"
+                <button title="Outline this object exactly with AI" className="text-cyan-700 hover:text-cyan-800"
                         onClick={(e) => { e.stopPropagation(); startRefine(a.id, a.geometry) }}>✦</button>
               )}
               {alikeEnabled && (
                 <button title="Find every object of this kind in all images" aria-label="Find alike objects"
-                        className="text-cyan-300 hover:text-cyan-200"
+                        className="text-cyan-700 hover:text-cyan-800"
                         onClick={(e) => { e.stopPropagation(); onFindSimilar(a) }}>⧉</button>
               )}
-              <button title="Delete" className="text-neutral-500 hover:text-red-400"
+              <button title="Delete" className="text-neutral-500 hover:text-red-600"
                       onClick={(e) => { e.stopPropagation(); remove(a.id) }}>✕</button>
             </li>
           )

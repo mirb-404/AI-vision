@@ -55,7 +55,7 @@
 }
 
 .ai-gradient {
-  background: conic-gradient(from var(--ai-angle), #67e8f9, #a5b4fc, #f0abfc, #fdba74, #67e8f9);
+  background: conic-gradient(from var(--ai-angle), #facc15, #171717, #f59e0b, #171717, #facc15);
   animation: ai-spin 9s linear infinite;
 }
 
@@ -86,7 +86,7 @@
 
 /* Text filled with a moving gradient. */
 .ai-text {
-  background: linear-gradient(90deg, #67e8f9, #a5b4fc, #f0abfc, #fdba74, #67e8f9);
+  background: linear-gradient(90deg, #a16207, #171717, #b45309, #171717, #a16207);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -119,8 +119,8 @@ html, body, #root {
 }
 
 body {
-  background: #0a0a0a;
-  color: #f5f5f5;
+  background: #facc15 radial-gradient(rgb(0 0 0 / 0.09) 1px, transparent 1px) 0 0 / 18px 18px fixed;
+  color: #171717;
   font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
@@ -133,13 +133,13 @@ h1, h2, h3 {
 }
 
 ::selection {
-  background: rgb(255 255 255 / 0.2);
+  background: rgb(250 204 21 / 0.45);
 }
 
-/* Thin dark scrollbars. */
+/* Thin light scrollbars. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #404040 transparent;
+  scrollbar-color: #c4c4c4 transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import { clearAiCleared } from '../lib/aiCleared'
-import { btnSecondary, card } from '../lib/ui'
+import { accent, btnSecondary, card } from '../lib/ui'
 
 /**
  * "Start over": delete every annotation of the project but keep the images, so testing again
@@ -37,26 +37,26 @@ export function ResetProject({ projectId, annotationCount, onDone }: {
   }
 
   return (
-    <section data-tour="reset" className={`${card} space-y-3 p-4`}>
+    <section data-tour="reset" className={`${card} ${accent.red} space-y-3 p-4`}>
       <h2 className="font-medium">Start over</h2>
       <p className="text-xs text-neutral-500">
         Remove all annotations and start labeling again. Your images stay, so nothing needs to be uploaded again.
       </p>
       {!confirming ? (
-        <button className={`${btnSecondary} w-full hover:border-red-400/60 hover:text-red-300`}
+        <button className={`${btnSecondary} w-full hover:border-red-400/60 hover:text-red-700`}
                 onClick={() => { setConfirming(true); setMessage(null) }} disabled={busy}>
           Reset all annotations
         </button>
       ) : (
         <div className="animate-fade-up space-y-2 rounded-md border border-red-500/40 bg-red-500/5 p-3 text-sm">
-          <p className="text-red-200">
+          <p className="text-red-800">
             Delete all {annotationCount} annotations of this project? This cannot be undone.
           </p>
-          <label className="flex items-center gap-2 text-neutral-300">
+          <label className="flex items-center gap-2 text-neutral-700">
             <input type="checkbox" checked={clearStats} onChange={(e) => setClearStats(e.target.checked)} />
             Also clear the effort stats (time and clicks log)
           </label>
-          <label className="flex items-center gap-2 text-neutral-300">
+          <label className="flex items-center gap-2 text-neutral-700">
             <input type="checkbox" checked={removeLabels} onChange={(e) => setRemoveLabels(e.target.checked)} />
             Also remove the labels
           </label>
@@ -69,7 +69,7 @@ export function ResetProject({ projectId, annotationCount, onDone }: {
           </div>
         </div>
       )}
-      {message && <p className="animate-fade-up text-xs text-emerald-300">{message}</p>}
+      {message && <p className="animate-fade-up text-xs text-emerald-700">{message}</p>}
     </section>
   )
 }

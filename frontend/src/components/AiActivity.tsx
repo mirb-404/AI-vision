@@ -21,7 +21,7 @@ export function AiWorking({ label }: { label: string | null }) {
           <div className="ai-gradient ai-ring absolute inset-0" />
           <div className="ai-sweep absolute inset-[3px]" />
           <div role="status"
-               className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-neutral-950/85 px-3.5 py-1.5 shadow-lg shadow-black/50 backdrop-blur">
+               className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50/85 px-3.5 py-1.5 shadow-lg shadow-black/10 backdrop-blur">
             <span className="ai-sparkle ai-text text-sm">✦</span>
             <span className="ai-text text-xs font-semibold">{shown}</span>
           </div>
@@ -37,11 +37,11 @@ export function AiSuggestionsToast({ added, review, nonce }: { added: number; re
   if (nonce === first.current) return null
   return (
     <div key={nonce} role="status"
-         className="pointer-events-none absolute left-1/2 top-14 z-20 animate-toast-soft rounded-full p-px shadow-xl shadow-black/50">
+         className="pointer-events-none absolute left-1/2 top-14 z-20 animate-toast-soft rounded-full p-px shadow-xl shadow-black/10">
       <div className="ai-gradient absolute inset-0 rounded-full" />
-      <div className="relative flex items-center gap-2 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs">
+      <div className="relative flex items-center gap-2 rounded-full bg-neutral-50 px-3.5 py-1.5 text-xs">
         <span className="ai-sparkle ai-text">✦</span>
-        <span className="text-neutral-100">
+        <span className="text-neutral-900">
           {toastText(added, review)}
         </span>
       </div>

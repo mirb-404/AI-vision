@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import type { Project } from '../api/types'
-import { btnPrimary, card, input } from '../lib/ui'
+import { accentCycle, btnPrimary, card, input } from '../lib/ui'
 
 export function ProjectsPage() {
   const [projects, setProjects] = useState<Project[] | null>(null)
@@ -29,7 +29,7 @@ export function ProjectsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Projects</h1>
-        <p className="text-sm text-neutral-400">A project holds images, label classes and their annotations.</p>
+        <p className="text-sm text-neutral-600">A project holds images, label classes and their annotations.</p>
       </div>
 
       <form onSubmit={create} className="flex gap-2">
@@ -38,21 +38,21 @@ export function ProjectsPage() {
         <button className={btnPrimary} disabled={!name.trim()}>Create project</button>
       </form>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
       {projects === null ? (
-        <p className="text-neutral-400">Loading…</p>
+        <p className="text-neutral-600">Loading…</p>
       ) : projects.length === 0 ? (
-        <p className="text-neutral-400">No projects yet. Create one above.</p>
+        <p className="text-neutral-600">No projects yet. Create one above.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
-            <Link key={p.id} to={`/projects/${p.id}`} className={`${card} p-4 transition hover:border-neutral-500`}>
+            <Link key={p.id} to={`/projects/${p.id}`} className={`${card} ${accentCycle[p.id % accentCycle.length]} p-4 transition hover:-translate-y-0.5 hover:shadow-lg`}>
               <div className="font-medium">{p.name}</div>
-              <div className="mt-2 text-sm text-neutral-400">
+              <div className="mt-2 text-sm text-neutral-600">
                 {p.image_count} images · {p.done_count} done · {p.annotation_count} annotations
               </div>
-              <div className="mt-3 h-1.5 overflow-hidden rounded bg-neutral-800">
+              <div className="mt-3 h-1.5 overflow-hidden rounded bg-neutral-200">
                 <div className="h-full bg-emerald-500"
                      style={{ width: `${p.image_count ? (100 * p.done_count) / p.image_count : 0}%` }} />
               </div>

@@ -137,27 +137,27 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
 
       <div
         key={step.target}
-        className="absolute animate-fade-up rounded-xl border border-neutral-700 bg-neutral-900/95 p-4 text-sm shadow-2xl shadow-black/60 backdrop-blur"
+        className="absolute animate-fade-up rounded-xl border border-neutral-300 bg-neutral-100/95 p-4 text-sm shadow-2xl shadow-black/10 backdrop-blur"
         style={{ left, width: cardW, ...cardPos }}
       >
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h3 id="tour-title" className="text-base font-semibold text-white">{step.title}</h3>
+          <h3 id="tour-title" className="text-base font-semibold text-neutral-900">{step.title}</h3>
           <span className="font-mono text-xs text-neutral-500">
             {Math.min(index, available.length - 1) + 1}/{available.length}
           </span>
         </div>
-        <p className="leading-relaxed text-neutral-300" aria-live="polite">{step.body}</p>
+        <p className="leading-relaxed text-neutral-700" aria-live="polite">{step.body}</p>
         <div className="mt-3 flex items-center gap-1">
           {available.map((st, i) => (
             <span key={st.target}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? 'w-5 bg-white' : 'w-1.5 bg-neutral-600'}`} />
+                  className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? 'w-5 bg-yellow-400' : 'w-1.5 bg-neutral-400'}`} />
           ))}
         </div>
         <div className="mt-3 flex items-center gap-2">
-          <button className="mr-auto text-xs text-neutral-400 hover:text-white" onClick={onClose}>Skip tour</button>
-          <button className="rounded-lg px-3 py-1.5 text-neutral-300 hover:bg-neutral-800 disabled:opacity-30"
+          <button className="mr-auto text-xs text-neutral-600 hover:text-neutral-900" onClick={onClose}>Skip tour</button>
+          <button className="rounded-lg px-3 py-1.5 text-neutral-700 hover:bg-neutral-200 disabled:opacity-30"
                   onClick={back} disabled={index === 0}>Back</button>
-          <button ref={nextRef} className="rounded-lg bg-white px-3 py-1.5 font-medium text-neutral-950 hover:bg-neutral-200"
+          <button ref={nextRef} className="rounded-lg bg-neutral-950 px-3 py-1.5 font-medium text-yellow-300 hover:bg-neutral-800"
                   onClick={next}>
             {index >= available.length - 1 ? 'Finish' : 'Next'}
           </button>
@@ -202,7 +202,7 @@ export function useTour(storageKey: string, ready: boolean) {
 export function HelpButton({ onClick }: { onClick: () => void }) {
   return (
     <button data-tour="help" onClick={onClick} title="Show the tutorial" aria-label="Show the tutorial"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-700 text-sm font-semibold text-neutral-300 transition hover:border-neutral-400 hover:text-white active:scale-95">
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-300 text-sm font-semibold text-neutral-700 transition hover:border-neutral-600 hover:text-neutral-900 active:scale-95">
       ?
     </button>
   )

@@ -27,10 +27,10 @@ wget https://github.com/saic-vul/fbrs_interactive_segmentation/releases/download
 wget https://github.com/saic-vul/fbrs_interactive_segmentation/releases/download/v1.0/Berkeley.zip
 unzip GrabCut.zip && unzip Berkeley.zip && cd ../..
 
-python evaluation/noc_benchmark.py --preset grabcut --root evaluation/datasets/GrabCut
-python evaluation/noc_benchmark.py --preset berkeley --root evaluation/datasets/Berkeley
-# any folder of images + same-named masks (non-zero = object):
-python evaluation/noc_benchmark.py --images path/imgs --masks path/masks --name mine
+backend/.venv/bin/python evaluation/noc_benchmark.py --preset grabcut --root evaluation/datasets/GrabCut
+backend/.venv/bin/python evaluation/noc_benchmark.py --preset berkeley --root evaluation/datasets/Berkeley
+# any folder of images + same-named masks (bright = object, > 127):
+backend/.venv/bin/python evaluation/noc_benchmark.py --images path/imgs --masks path/masks --name mine
 ```
 
 Results go to `evaluation/results/<name>/`: `summary.md` (table for the report), `per_image.csv`,

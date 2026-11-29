@@ -591,9 +591,9 @@ export function AnnotatePage() {
 
   // ---- render -------------------------------------------------------------
   return (
-    <div className="flex h-dvh flex-col bg-neutral-950">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-neutral-800 px-3 py-2 text-sm">
-        <Link to={`/projects/${projectId}`} className="text-neutral-400 hover:text-neutral-100">← Project</Link>
+    <div className="flex h-dvh flex-col">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b-2 border-neutral-950 bg-yellow-400 px-3 py-2 text-sm">
+        <Link to={`/projects/${projectId}`} className="text-neutral-600 hover:text-neutral-900">← Project</Link>
         <span className="min-w-0 max-w-[40vw] truncate font-medium md:max-w-none" title={image?.filename}>{image?.filename ?? '…'}</span>
         {image && (
           <span className={`rounded px-1.5 py-0.5 text-xs ${statusStyle[image.status]}`}>{image.status.replace('_', ' ')}</span>
@@ -606,21 +606,21 @@ export function AnnotatePage() {
         </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-2 md:gap-3">
-          {expert && <div data-tour="mode" className="flex rounded-lg border border-neutral-800 bg-neutral-900 p-0.5 text-xs">
+          {expert && <div data-tour="mode" className="flex rounded-lg border border-neutral-200 bg-neutral-100 p-0.5 text-xs">
             {(['ai', 'manual'] as Mode[]).map((m) => (
               <button key={m} onClick={() => changeMode(m)}
-                      className={`rounded-md px-2 py-1 transition duration-200 ${mode === m ? 'bg-neutral-100 text-neutral-950 shadow-sm' : 'text-neutral-400 hover:text-neutral-100'}`}>
+                      className={`rounded-md px-2 py-1 transition duration-200 ${mode === m ? 'bg-neutral-950 text-yellow-400 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'}`}>
                 {m === 'ai' ? 'AI-assisted' : 'Manual'}
               </button>
             ))}
           </div>}
-          <span data-tour="save" className={`text-xs ${saveState === 'error' ? 'text-red-400' : 'text-neutral-500'}`}>
+          <span data-tour="save" className={`text-xs ${saveState === 'error' ? 'text-red-600' : 'text-neutral-500'}`}>
             {saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Save failed' : 'Saved ✓'}
           </span>
           <label data-tour="expert" title="Show every tool and setting"
-                 className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-100">
+                 className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-900">
             <input type="checkbox" checked={expert} onChange={(e) => changeExpert(e.target.checked)}
-                   className="accent-white" />
+                   className="accent-yellow-500" />
             Expert tools
           </label>
           {expert && (
@@ -635,9 +635,9 @@ export function AnnotatePage() {
       </header>
 
       {error && (
-        <div className="flex items-center justify-between bg-red-500/10 px-3 py-1.5 text-sm text-red-300">
+        <div className="flex items-center justify-between bg-red-500/10 px-3 py-1.5 text-sm text-red-700">
           <span>{error}</span>
-          <button className="text-red-300 hover:text-white" onClick={() => setError(null)}>✕</button>
+          <button className="text-red-700 hover:text-neutral-900" onClick={() => setError(null)}>✕</button>
         </div>
       )}
 
@@ -676,9 +676,9 @@ export function AnnotatePage() {
                     hasPreview={!!store.smartPreview} score={store.smartPreview?.score} onAccept={acceptSmart} onClear={store.clearSmart} />
         </div>
 
-        <aside className="max-h-[40dvh] w-full shrink-0 space-y-4 overflow-y-auto border-t border-neutral-800 p-3 md:max-h-none md:w-80 md:border-l md:border-t-0">
+        <aside className="max-h-[40dvh] w-full shrink-0 space-y-4 overflow-y-auto border-t-2 border-neutral-950 bg-white md:border-l-2 p-3 md:max-h-none md:w-80 md:border-t-0">
           {expert && <section data-tour="labels" className="space-y-1.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Labels</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-600">Labels</h3>
             {labels.length === 0 && (
               <p className="text-xs text-neutral-500">No labels. Add some on the project page.</p>
             )}
@@ -686,7 +686,7 @@ export function AnnotatePage() {
               {labels.map((l, i) => (
                 <button key={l.id} onClick={() => store.setActiveLabel(l.id)}
                         className={`flex items-center gap-1.5 rounded border px-2 py-1 text-xs ${
-                          activeLabelId === l.id ? 'border-neutral-200 bg-neutral-800' : 'border-neutral-700'}`}>
+                          activeLabelId === l.id ? 'border-neutral-800 bg-neutral-200' : 'border-neutral-300'}`}>
                   <span className="h-2.5 w-2.5 rounded-sm" style={{ background: l.color }} />
                   {l.name}
                   {i < 9 && <span className="text-neutral-500">{i + 1}</span>}
@@ -719,7 +719,7 @@ export function AnnotatePage() {
             />
             </div>
           ) : (
-            <p className="rounded-md border border-neutral-800 p-2 text-xs text-neutral-400">
+            <p className="rounded-md border border-neutral-200 p-2 text-xs text-neutral-600">
               Manual mode: AI tools are off. Use this mode for the baseline of the effort study.
             </p>
           )}
@@ -729,8 +729,8 @@ export function AnnotatePage() {
                             onFindSimilar={(a) => imageIdRef.current != null && offerSimilar(imageIdRef.current, a)} />
           </div>
 
-          {expert && <details className="text-xs text-neutral-400">
-            <summary className="cursor-pointer text-neutral-300">Shortcuts</summary>
+          {expert && <details className="text-xs text-neutral-600">
+            <summary className="cursor-pointer text-neutral-700">Shortcuts</summary>
             <ul className="mt-2 space-y-0.5">
               <li>V select · B box · P polygon · S smart (SAM) · H pan · F fit</li>
               <li>Polygon: click points, Enter or click first point to close</li>
@@ -763,13 +763,13 @@ function ToolToast({ tool }: { tool: Tool }) {
   if (!shown || !t) return null
   return (
     <div key={shown.n} role="status"
-         className="pointer-events-none absolute bottom-16 left-1/2 z-10 flex max-w-[90%] animate-toast items-center gap-3 rounded-xl border border-neutral-700 bg-neutral-900/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-base text-neutral-950">{t.icon}</span>
+         className="pointer-events-none absolute bottom-16 left-1/2 z-10 flex max-w-[90%] animate-toast items-center gap-3 rounded-xl border border-neutral-300 bg-neutral-100/95 px-3 py-2 shadow-xl shadow-black/10 backdrop-blur">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-950 text-base text-yellow-400">{t.icon}</span>
       <span className="min-w-0">
-        <span className="block font-display text-sm font-semibold text-white">
+        <span className="block font-display text-sm font-semibold text-neutral-900">
           {t.label} <kbd className="ml-1 font-mono text-xs text-neutral-500">{t.key}</kbd>
         </span>
-        <span className="line-clamp-2 block text-xs text-neutral-400">{t.tip}</span>
+        <span className="line-clamp-2 block text-xs text-neutral-600">{t.tip}</span>
       </span>
     </div>
   )
@@ -806,7 +806,7 @@ function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, on
 }) {
   if (tool !== 'smart') return null
   return (
-    <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-md bg-neutral-800/90 px-3 py-1.5 text-xs text-neutral-200 shadow">
+    <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-md bg-neutral-200/90 px-3 py-1.5 text-xs text-neutral-800 shadow">
       {embedState === 'running' ? 'Getting the image ready…'
         : smartBusy ? 'Outlining…'
         : hasPreview ? 'Outline wrong? Tap the part that is missing.'
@@ -815,7 +815,7 @@ function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, on
       {hasPreview && (
         <>
           <button className="rounded bg-cyan-600 px-2 py-0.5 text-white hover:bg-cyan-500" onClick={onAccept}>✓ Looks right</button>
-          <button className="rounded px-2 py-0.5 hover:bg-neutral-700" onClick={onClear}>Start over</button>
+          <button className="rounded px-2 py-0.5 hover:bg-neutral-300" onClick={onClear}>Start over</button>
         </>
       )}
     </div>
@@ -825,9 +825,9 @@ function ToolHint({ tool, smartBusy, embedState, hasPreview, score, onAccept, on
 /** How sure SAM is about its outline (its predicted IoU), in plain words. */
 function ConfidenceChip({ score }: { score: number }) {
   const pctSure = Math.round(Math.min(Math.max(score, 0), 1) * 100)
-  const [style, word] = score >= 0.85 ? ['bg-emerald-500/15 text-emerald-300', 'sure']
-    : score >= 0.6 ? ['bg-amber-500/15 text-amber-300', 'check the edges']
-    : ['bg-red-500/15 text-red-300', 'unsure, tap the missing part']
+  const [style, word] = score >= 0.85 ? ['bg-emerald-500/15 text-emerald-700', 'sure']
+    : score >= 0.6 ? ['bg-amber-500/15 text-amber-700', 'check the edges']
+    : ['bg-red-500/15 text-red-700', 'unsure, tap the missing part']
   return (
     <span className={`rounded px-1.5 py-0.5 font-medium ${style}`}
           title="The AI's own estimate of how well the outline fits (predicted IoU)">
