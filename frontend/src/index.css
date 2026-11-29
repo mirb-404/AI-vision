@@ -157,10 +157,10 @@ html {
 /* Layered grey background: soft light and dark patches give the frosted-glass panels something to blur. */
 body {
   background:
-    radial-gradient(60rem 40rem at 10% -10%, #ffffff 0%, transparent 60%),
-    radial-gradient(50rem 36rem at 95% 15%, #e4e4e7 0%, transparent 55%),
-    radial-gradient(56rem 40rem at 50% 110%, #d4d4d8 0%, transparent 60%),
-    #ececee;
+    radial-gradient(60rem 40rem at 10% -10%, #f4f4f5 0%, transparent 60%),
+    radial-gradient(50rem 36rem at 95% 15%, #d4d4d8 0%, transparent 55%),
+    radial-gradient(56rem 40rem at 50% 110%, #c4c4c9 0%, transparent 60%),
+    #dcdce0;
   background-attachment: fixed;
   color: #09090b;
   font-family: var(--font-sans);
@@ -184,7 +184,7 @@ h1 {
   backdrop-filter: blur(24px) saturate(1.2);
 }
 .glass-dark {
-  background: rgb(9 9 11 / 0.78);
+  background: rgb(9 9 11 / 0.96);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
 }
@@ -250,3 +250,49 @@ h1 {
   50% { box-shadow: 0 0 16px 5px rgb(9 9 11 / 0.45); }
 }
 @media (prefers-reduced-motion: reduce) { .nudge-side, .nudge-glow { animation: none; } }
+
+/* ---- Homepage demo (components/HeroDemo.tsx): one 7 s loop ------------------------------- */
+.hero-demo .hd-scan    { animation: hd-scan 7s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.hero-demo .hd-box     { animation: hd-box 7s ease-out infinite; }
+.hero-demo .hd-tag     { animation: hd-tag 7s ease-out infinite; transform-box: fill-box; transform-origin: left bottom; }
+.hero-demo .hd-outline { animation: hd-outline 7s ease-in-out infinite; }
+.hero-demo .hd-yes     { animation: hd-yes 7s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hd-scan {
+  0% { transform: translateX(0); opacity: 0; }
+  3% { opacity: 1; }
+  20% { transform: translateX(520px); opacity: 1; }
+  21%, 100% { transform: translateX(520px); opacity: 0; }
+}
+@keyframes hd-box {
+  0%, 18% { stroke-dashoffset: 532; opacity: 1; }
+  32% { stroke-dashoffset: 0; opacity: 1; }
+  58% { stroke-dashoffset: 0; opacity: 1; }
+  66%, 100% { stroke-dashoffset: 0; opacity: 0.25; }
+  96% { opacity: 0; }
+}
+@keyframes hd-tag {
+  0%, 32% { opacity: 0; transform: scale(0.85); }
+  38% { opacity: 1; transform: scale(1); }
+  92% { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+@keyframes hd-outline {
+  0%, 42% { stroke-dashoffset: 760; fill-opacity: 0; opacity: 1; }
+  62% { stroke-dashoffset: 0; fill-opacity: 0; }
+  70% { stroke-dashoffset: 0; fill-opacity: 1; }
+  92% { opacity: 1; }
+  98%, 100% { stroke-dashoffset: 0; fill-opacity: 1; opacity: 0; }
+}
+@keyframes hd-yes {
+  0%, 72% { opacity: 0; transform: scale(0.6); }
+  78% { opacity: 1; transform: scale(1); }
+  92% { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+/* Reduced motion: show the finished result, no movement. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-demo .hd-scan { display: none; }
+  .hero-demo .hd-box, .hero-demo .hd-tag, .hero-demo .hd-outline, .hero-demo .hd-yes {
+    animation: none !important; opacity: 1; stroke-dashoffset: 0;
+  }
+}

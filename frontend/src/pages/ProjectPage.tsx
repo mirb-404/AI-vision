@@ -219,8 +219,10 @@ export function ProjectPage() {
       {images.length > 0 && (
         <div className="grid [&>*]:min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {images.map((img) => (
-            <div key={img.id} className={`${card} group overflow-hidden`}>
-              <Link to={`/projects/${projectId}/annotate/${img.id}`} className="block aspect-square bg-neutral-200">
+            <div key={img.id} className={`${card} group overflow-hidden p-1.5`}>
+              {/* Light inner frame around the picture. */}
+              <Link to={`/projects/${projectId}/annotate/${img.id}`}
+                    className="block aspect-square overflow-hidden rounded-xl border border-white bg-neutral-200 ring-1 ring-ink-300 transition group-hover:ring-ink-500">
                 <img src={api.imageUrl(img.id)} alt={img.filename} loading="lazy" className="h-full w-full object-cover" />
               </Link>
               <div className="space-y-1 p-2 text-xs">

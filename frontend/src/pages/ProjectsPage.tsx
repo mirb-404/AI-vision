@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import type { Project } from '../api/types'
+import { HeroDemo } from '../components/HeroDemo'
+import { BRAND } from '../lib/brand'
 import { accentCycle, btnPrimary, card, input } from '../lib/ui'
 
 export function ProjectsPage() {
@@ -27,8 +29,21 @@ export function ProjectsPage() {
 
   return (
     <div className="space-y-6">
+      <section className="grid items-center gap-6 py-2 md:grid-cols-2 [&>*]:min-w-0">
+        <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-500">{BRAND}</p>
+          <h1 className="text-4xl leading-tight sm:text-5xl">The AI marks it.<br /><em>You check it.</em></h1>
+          <p className="max-w-md text-neutral-600">
+            Upload any images, name what you are looking for, and let the AI do the first pass: boxes, exact
+            outlines and look-alikes across every image. You answer Yes, No or Rename, then export a dataset
+            for any training tool.
+          </p>
+        </div>
+        <div className="flex justify-center md:justify-end"><HeroDemo /></div>
+      </section>
+
       <div>
-        <h1 className="text-2xl font-semibold">Projects</h1>
+        <h2 className="text-2xl font-semibold">Projects</h2>
         <p className="text-sm text-neutral-600">A project holds images, label classes and their annotations.</p>
       </div>
 
