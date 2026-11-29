@@ -23,6 +23,11 @@ SAVE_STRICTNESS = 0.4  # a bit looser than find alike's default: other images di
 SAME_MATCH_IOU = 0.5   # two matches of one name on the same object: keep the better one
 SAME_MATCH_INSIDE = 0.6  # ...also when one lies mostly inside the other (a button inside the controller)
 SCORE_FLOOR = 0.4      # score shown at the match cut-off; a match as good as the example shows 1.0
+# Saved patterns must not take over a new image (user: after saving a pattern, "the AI marks
+# everything as that"). Two guards at search time, on top of the saved cut-off:
+SAVE_FRAC = 0.3 + 0.5 * SAVE_STRICTNESS  # where auto_threshold put the saved cut-off between bg and top
+MATCH_FRAC = 0.7  # search cut-off: 70 % of the way from background level to a perfect match
+NEAR_BEST = 0.6   # in one image, keep matches at least 60 % as strong (above the cut) as its best one
 
 
 def _owl():
@@ -140,6 +145,14 @@ def delete_pattern(pattern_id: int, db: Session = Depends(get_session)):
     db.commit()
 
 
+def strict_cut(saved_threshold: float, top: float) -> float:
+    """The search cut-off: MATCH_FRAC of the way from the background level to the example's score.
+    The background level is recovered from the saved cut-off (saved at SAVE_FRAC of that way), so
+    patterns saved earlier get the stricter cut too."""
+    bg = (saved_threshold - SAVE_FRAC * top) / (1.0 - SAVE_FRAC)
+    return float(bg + MATCH_FRAC * (top - bg))
+
+
 def shown_score(score: float, threshold: float, top: float) -> float:
     """Image-query scores are not probabilities. Map the cut-off to SCORE_FLOOR and the example's
     own score to 1.0, so pattern matches sit on the same scale as the detectors' scores."""
@@ -184,8 +197,17 @@ def pattern_detections(db: Session, image: Image) -> tuple[list[dict], float]:
         query = owl_lib.prototype([np.asarray(p.embedding, dtype=np.float32) for p in group])
         threshold = float(np.mean([p.threshold for p in group]))
         top = float(np.mean([p.top for p in group]))
-        for xyxy, score in owl_lib.detect_like(patches, query, threshold):
-            found.append((group[0].name, xyxy, shown_score(score, threshold, top)))
+        cut = strict_cut(threshold, top)
+        matches = owl_lib.detect_like(patches, query, cut)
+        if not matches:
+            continue
+        # Relative to this image's best match: one real Xbox plus many dark boxes that only half
+        # look like it -> the half-alike ones are dropped.
+        best = max(score for _, score in matches)
+        floor = cut + NEAR_BEST * (best - cut)
+        for xyxy, score in matches:
+            if score >= floor:
+                found.append((group[0].name, xyxy, shown_score(score, cut, top)))
     found.sort(key=lambda f: -f[2])
     kept: list[tuple[str, np.ndarray, float]] = []
     for name, xyxy, score in found:  # one box per object and name: no 10 marks on one controller

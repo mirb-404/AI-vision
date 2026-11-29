@@ -303,7 +303,8 @@ def find_similar(image_id: int, body: SimilarRequest, db: Session = Depends(get_
     # More examples, better search: the user's own marks of this label on the source image
     # (drawn or fixed by the user; unchecked AI marks could be wrong) join the clicked one as
     # an averaged prototype query.
-    query = owl_lib.prototype([query] + _own_examples(db, source, label, example, src_patches))
+    query = owl_lib.prototype([query] + _own_examples(db, source, label, example, src_patches)
+                              + _saved_examples(db, label))
     threshold = owl_lib.auto_threshold(src_patches, query, example, body.strictness)
     patches, _, ms_tgt = owl.embed(target.id, config.IMAGES_DIR / target.stored_name)
     found = owl_lib.detect_like(patches, query, threshold)
@@ -400,6 +401,15 @@ def _own_examples(db: Session, source: Image, label: Label, example: np.ndarray,
         if len(out) >= MAX_EXAMPLES - 1:
             break
     return out
+
+
+def _saved_examples(db: Session, label: Label) -> list[np.ndarray]:
+    """Saved ★ patterns with this label's name (any project): the user taught these looks, so they
+    help find the harder cases (half hidden, other angle) of the same object."""
+    from ..tables import Pattern  # local: Pattern is only needed here
+    rows = db.exec(select(Pattern)).all()
+    name = label.name.strip().lower()
+    return [np.asarray(p.embedding, dtype=np.float32) for p in rows if p.name.strip().lower() == name][:MAX_EXAMPLES]
 
 
 def _store_found(db: Session, target: Image, label: Label, kind: str, found: list[tuple[np.ndarray, float]],

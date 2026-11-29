@@ -7,6 +7,7 @@ import { AnnotationCanvas } from '../components/AnnotationCanvas'
 import { AnnotationList } from '../components/AnnotationList'
 import { NamePicker } from '../components/NamePicker'
 import { RemoveAiButton } from '../components/RemoveAiButton'
+import { HistoryPanel } from '../components/HistoryPanel'
 import { SavedPatterns } from '../components/SavedPatterns'
 import { SimilarSearch, type SimilarState } from '../components/SimilarSearch'
 import { TextSearch } from '../components/TextSearch'
@@ -24,6 +25,7 @@ type SaveState = 'saved' | 'saving' | 'error'
 
 /** Detector boxes at or above this score are added without asking (when auto-accept is on). */
 const AUTO_ACCEPT = 0.5
+const FIND_MORE_STRICTNESS = 0.3 // ⊕ "Find more here": looser than find alike's 0.5 (one image, user asked)
 const OTHER_CLASS_MIN = 0.5 // suggest a class outside the project's labels only from this score
 /** Minimum detector score used to name a shape the user drew. */
 const NAME_MIN_SCORE = 0.25
@@ -473,9 +475,12 @@ export function AnnotatePage() {
       // Suggestions with a new name wait for the user's "Yes" (which then creates that label).
       // Trusted labels (always accepted in this project) are marked without asking from the
       // lowest score the user accepted; only labels the user created are ever auto-added.
+      // A saved pattern is only one or a few examples: its matches are always asked about, never
+      // added by themselves, until the user's Yes answers have made that label trusted.
       const isSure = (p: Proposal) => {
         const rule = rules[p.label.toLowerCase()]
-        return p.score >= AUTO_ACCEPT || (!!rule?.trusted && rule.trust_score != null && p.score >= rule.trust_score)
+        const trusted = !!rule?.trusted && rule.trust_score != null && p.score >= rule.trust_score
+        return p.model === 'pattern' ? trusted : p.score >= AUTO_ACCEPT || trusted
       }
       const sure = autoAccept ? fresh.filter((p) => isSure(p) && wanted.has(p.label.toLowerCase())) : []
       if (sure.length) await acceptProposals(sure, true)
@@ -620,7 +625,9 @@ export function AnnotatePage() {
     const { imageId: sourceId, annotation: a } = example
     const region = a.kind === 'box' ? { box: a.geometry } : { polygon: a.geometry.points }
     await runSearch(labelName(a.label_id), a.label_id, a.kind, sourceId, 'similar',
-                    (target, save) => api.findSimilar(target, { source_image_id: sourceId, label_id: a.label_id, save, ...region }),
+                    (target, save) => api.findSimilar(target, { source_image_id: sourceId, label_id: a.label_id, save, ...region,
+                                                                // ⊕ on one image is asked for on purpose: search looser
+                                                                ...(onlyHere ? { strictness: FIND_MORE_STRICTNESS } : {}) }),
                     onlyHere)
   }
 
@@ -960,6 +967,8 @@ export function AnnotatePage() {
                             onRename={(a, name) => void renameMark(a, name)}
                             onFindMoreHere={findMoreHere} />
           </div>
+          <HistoryPanel />
+
           {alikeReady && (
             <SavedPatterns patterns={patterns} on={usePatterns} onToggle={changeUsePatterns}
                            onForget={(ids) => void forgetPatterns(ids)}

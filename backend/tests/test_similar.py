@@ -276,3 +276,26 @@ def test_text_encoder_averages_the_template_ensemble():
     assert enc.session.calls == len(owl.TEXT_TEMPLATES)
     assert abs(float(np.linalg.norm(q)) - 1) < 1e-5
     assert enc.encode("cell")[1] == 0.0 and enc.session.calls == len(owl.TEXT_TEMPLATES)  # cached
+
+
+def test_find_alike_uses_saved_patterns_of_the_same_name(client, monkeypatch):
+    from app.inference import registry
+    from app.routes import ai as ai_routes
+
+    pid, _, image = _setup(client)
+    ball = client.post(f"/api/projects/{pid}/labels", json={"name": "Ball", "color": "#00ff00"}).json()
+    monkeypatch.setattr(registry, "get_owl", lambda: _FakeOwl())
+    saved = client.post("/api/patterns", json={"image_id": image["id"], "label_id": ball["id"],
+                                               "box": {"x": 2, "y": 2, "w": 20, "h": 20}}).json()
+    try:
+        from app.db import engine
+        from sqlmodel import Session
+        from app.tables import Label
+        with Session(engine) as db:
+            assert len(ai_routes._saved_examples(db, db.get(Label, ball["id"]))) == 1
+        res = client.post(f"/api/images/{image['id']}/similar", json={
+            "source_image_id": image["id"], "label_id": ball["id"], "save": False, "strictness": 0.3,
+            "box": {"x": 2, "y": 2, "w": 20, "h": 20}})
+        assert res.status_code == 200 and len(res.json()["regions"]) >= 1
+    finally:
+        client.delete(f"/api/patterns/{saved['id']}")

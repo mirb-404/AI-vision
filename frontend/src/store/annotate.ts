@@ -10,10 +10,24 @@ export interface Proposal extends Detection {
   renamedFrom?: string
 }
 
+/** One state in the History list: what changed, when, and the marks after the change. */
+export interface HistoryStep {
+  id: number
+  at: number // Date.now()
+  what: string
+  annotations: Annotation[]
+}
+
 interface AnnotateState {
   annotations: Annotation[]
   past: Annotation[][]
   future: Annotation[][]
+  /**
+   * Every state this image went through, oldest first, never cut. Undo / redo move along past /
+   * future as usual, but a new edit after an undo does not lose the undone states: they stay in
+   * this list and can be restored (History panel).
+   */
+  timeline: HistoryStep[]
   /** Bumped on every user change; the page autosaves when it moves. */
   version: number
   selectedId: string | null
@@ -58,26 +72,52 @@ interface AnnotateState {
   removeProposal: (id: string) => void
   selectProposal: (id: string | null) => void
   setConfThreshold: (v: number) => void
+  /** Go back to a History step (recorded as a new step, so the jump itself can be undone). */
+  restore: (stepId: number) => void
 }
 
 const HISTORY_LIMIT = 100
 
+const plural = (n: number) => `${n} mark${n === 1 ? '' : 's'}`
+
+/** Plain-words summary of a change for the History list. */
+function describe(before: Annotation[], after: Annotation[]): string {
+  const old = new Map(before.map((a) => [a.id, a]))
+  const now = new Set(after.map((a) => a.id))
+  const added = after.filter((a) => !old.has(a.id))
+  const removed = before.filter((a) => !now.has(a.id)).length
+  const changed = after.filter((a) => old.has(a.id) && old.get(a.id) !== a).length
+  const ai = added.length && added.every((a) => a.source === 'ai')
+  const parts = [
+    added.length ? `${ai ? 'AI added' : 'Added'} ${plural(added.length)}` : '',
+    removed ? `deleted ${plural(removed)}` : '',
+    changed ? `changed ${plural(changed)}` : '',
+  ].filter(Boolean)
+  const text = parts.join(', ') || 'No change'
+  return text[0].toUpperCase() + text.slice(1)
+}
+
 const smartCleared = { smartPoints: [], smartBox: null, smartPreview: null, smartReplaceId: null, smartExtend: false }
 
 export const useAnnotate = create<AnnotateState>((set, get) => {
-  /** Replace annotations and record the previous list for undo. */
-  const commit = (next: Annotation[]) =>
+  let stepId = 0
+  const step = (what: string, annotations: Annotation[]): HistoryStep => ({ id: ++stepId, at: Date.now(), what, annotations })
+
+  /** Replace annotations and record the previous list for undo and the new state in History. */
+  const commit = (next: Annotation[], what?: string) =>
     set((s) => ({
       annotations: next,
       past: [...s.past, s.annotations].slice(-HISTORY_LIMIT),
       future: [],
       version: s.version + 1,
+      timeline: [...s.timeline, step(what ?? describe(s.annotations, next), next)].slice(-HISTORY_LIMIT),
     }))
 
   return {
     annotations: [],
     past: [],
     future: [],
+    timeline: [],
     version: 0,
     selectedId: null,
     tool: 'select',
@@ -89,7 +129,8 @@ export const useAnnotate = create<AnnotateState>((set, get) => {
     confThreshold: 0.35,
 
     reset: (annotations) =>
-      set({ annotations, past: [], future: [], selectedId: null, draftPolygon: [], ...smartCleared,
+      set({ annotations, past: [], future: [], timeline: [step('Opened', annotations)], selectedId: null,
+            draftPolygon: [], ...smartCleared,
             proposals: [], selectedProposalId: null }),
     setTool: (tool) => set({ tool, draftPolygon: [], ...smartCleared }),
     setActiveLabel: (activeLabelId) => set({ activeLabelId }),
@@ -131,6 +172,13 @@ export const useAnnotate = create<AnnotateState>((set, get) => {
       if (!past.length) return
       set({ annotations: past[past.length - 1], past: past.slice(0, -1), future: [annotations, ...future],
             version: version + 1, selectedId: null })
+    },
+    restore: (id) => {
+      const target = get().timeline.find((t) => t.id === id)
+      if (!target || target.annotations === get().annotations) return
+      const when = new Date(target.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      commit(target.annotations, `Went back to ${when}`)
+      set({ selectedId: null })
     },
     redo: () => {
       const { past, annotations, future, version } = get()

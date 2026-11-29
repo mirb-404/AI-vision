@@ -112,3 +112,10 @@ def test_old_database_gets_new_pattern_columns(tmp_path, monkeypatch):
         cols = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(pattern)")}
     assert {"annotation_id", "box"} <= cols
     db_mod._add_missing_columns()  # running again changes nothing
+
+
+def test_strict_cut_is_stricter_than_the_saved_one():
+    from app.routes.patterns import SAVE_FRAC, strict_cut
+    bg, top = 0.1, 0.9
+    saved = bg + SAVE_FRAC * (top - bg)
+    assert abs(strict_cut(saved, top) - (bg + 0.7 * (top - bg))) < 1e-6 and strict_cut(saved, top) > saved
