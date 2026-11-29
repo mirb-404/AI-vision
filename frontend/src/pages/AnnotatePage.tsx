@@ -357,10 +357,14 @@ export function AnnotatePage() {
       // Once the project has labels, suggest only those: the user said what they are labeling,
       // so other classes ("tree" boxes over a whole landscape) are noise. No labels yet: suggest all.
       const wanted = new Set(labelsRef.current.map((l) => l.name.toLowerCase()))
+      // Other classes are not hidden: confident ones are offered (yellow, they need a "Yes"),
+      // so a dog, keyboard or watch still gets suggested in a project whose labels are buildings.
+      // An image with none of the project's labels (a desk photo in a skyline project) shows
+      // everything the detector sees, so the AI never goes silent on a new kind of image.
+      const hasWanted = res.detections.some((d) => wanted.has(d.label.toLowerCase()))
+      const otherMin = hasWanted ? OTHER_CLASS_MIN : 0
       const fresh = res.detections
-        // Other classes are not hidden: confident ones are offered (yellow, they need a "Yes"),
-        // so a dog, keyboard or watch still gets suggested in a project whose labels are buildings.
-        .filter((d) => !wanted.size || wanted.has(d.label.toLowerCase()) || d.score >= OTHER_CLASS_MIN)
+        .filter((d) => !wanted.size || wanted.has(d.label.toLowerCase()) || d.score >= otherMin)
         .filter((d) => !isDuplicate(d.box, labelIdOf(d.label), marked)) // area already marked: not again
         .map((d) => ({ ...d, id: uid() }))
       detectionsRef.current = res.detections
