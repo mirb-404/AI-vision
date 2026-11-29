@@ -381,7 +381,7 @@ export function AnnotatePage() {
   const rejectProposals = (items: Proposal[]) => {
     for (const p of items) {
       store.removeProposal(p.id)
-      effort.log('proposal_rejected', { score: p.score, label: p.label, class_id: p.class_id, model: p.model })
+      effort.log('proposal_rejected', { score: p.score, label: p.label, class_id: p.class_id, model: p.model, box: p.box })
     }
     void learnNow()
   }
@@ -411,9 +411,10 @@ export function AnnotatePage() {
     setDetecting(true)
     try {
       await effort.flush() // the latest Yes / No answers must count for this run
-      const [res, learned] = await Promise.all([
+      const [res, learned, rejected] = await Promise.all([
         api.detect(id, 0.05, labelsRef.current.map((l) => l.name), usePatternsRef.current),
         api.getFeedback(projectId).catch(() => null), // no rules yet / offline: suggest as before
+        api.getRejections(id).catch(() => []),
       ])
       if (imageIdRef.current !== id) return // user moved to another image meanwhile
       if (learned) setFeedback(learned)
@@ -430,6 +431,9 @@ export function AnnotatePage() {
           const bar = rules[d.label.toLowerCase()]?.min_score
           return bar == null || d.score >= bar
         })
+        // A No means "not this here": the same name on the same spot is never offered again, so the
+        // next-best guess for that spot (another name, another detector) can come through instead.
+        .filter((d) => !rejected.some((r) => r.label.toLowerCase() === d.label.toLowerCase() && boxIou(r.box, d.box) >= 0.5))
       const marked = useAnnotate.getState().annotations
       const labelIdOf = (name: string) => labelsRef.current.find((l) => l.name.toLowerCase() === name.toLowerCase())?.id ?? null
       // Once the project has labels, suggest only those: the user said what they are labeling,

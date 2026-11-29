@@ -60,3 +60,19 @@ def test_one_misclick_changes_nothing(client):
 
 def test_only_no_answers_hide_everything_up_to_the_highest_no():
     assert best_cutoff([], [0.4, 0.5, 0.45]) > 0.5
+
+
+def test_rejected_spots_are_remembered_per_image(client):
+    pid, _, image = _setup(client)
+    iid = image["id"]
+    sid = client.post(f"/api/projects/{pid}/sessions", json={"mode": "ai", "participant": ""}).json()["id"]
+    box = {"x": 10, "y": 20, "w": 30, "h": 40}
+    res = client.post(f"/api/projects/{pid}/events", json={"events": [
+        {"session_id": sid, "image_id": iid, "kind": "proposal_rejected", "payload": {"label": "controller", "score": 0.5, "box": box}},
+        {"session_id": sid, "image_id": iid, "kind": "proposal_rejected", "payload": {"label": "old", "score": 0.5}},  # no box
+        {"session_id": sid, "image_id": iid + 999, "kind": "proposal_rejected", "payload": {"label": "x", "score": 0.5, "box": box}},
+    ]})
+    assert res.status_code == 204
+    assert client.get(f"/api/images/{iid}/rejections").json() == [{"label": "controller", "box": {k: float(v) for k, v in box.items()}}]
+    client.post(f"/api/projects/{pid}/feedback/reset")
+    assert client.get(f"/api/images/{iid}/rejections").json() == []

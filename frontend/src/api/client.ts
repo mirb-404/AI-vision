@@ -88,6 +88,8 @@ export const api = {
   listPatterns: () => request<Pattern[]>('/patterns'),
   /** Rules learned from this project's Yes / No / Rename answers. */
   getFeedback: (projectId: number) => request<Feedback>(`/projects/${projectId}/feedback`),
+  /** Suggestions the user said No to on this image (label + box). */
+  getRejections: (imageId: number) => request<{ label: string; box: BoxGeom }[]>(`/images/${imageId}/rejections`),
   resetFeedback: (projectId: number) => request<Feedback>(`/projects/${projectId}/feedback/reset`, { method: 'POST' }),
   deletePattern: (id: number) => request<void>(`/patterns/${id}`, { method: 'DELETE' }),
   autoLabelProject: (projectId: number, conf: number, skipLabeled: boolean) =>

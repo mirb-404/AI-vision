@@ -24,7 +24,7 @@ from sqlmodel import Session, select
 
 from ..db import get_session
 from ..tables import Event, utcnow
-from .common import project_or_404
+from .common import image_or_404, project_or_404
 
 router = APIRouter(prefix="/api", tags=["feedback"])
 
@@ -112,6 +112,28 @@ def get_feedback(project_id: int, db: Session = Depends(get_session)):
     """What the AI learned from this project's Yes / No / Rename answers."""
     project_or_404(db, project_id)
     return learn(_answers_since_reset(db, project_id))
+
+
+class Rejection(BaseModel):
+    label: str
+    box: dict[str, float]  # x, y, w, h in image pixels
+
+
+@router.get("/images/{image_id}/rejections", response_model=list[Rejection])
+def get_rejections(image_id: int, db: Session = Depends(get_session)):
+    """Suggestions the user said No to on this image (label + box), so "Look again" never offers the
+    same label at the same spot again and the next-best guess for that spot can come through."""
+    image = image_or_404(db, image_id)
+    out = []
+    for e in _answers_since_reset(db, image.project_id):
+        p = e.payload or {}
+        box = p.get("box")
+        if e.kind == "proposal_rejected" and e.image_id == image_id and isinstance(box, dict) and p.get("label"):
+            try:
+                out.append(Rejection(label=str(p["label"]), box={k: float(box[k]) for k in ("x", "y", "w", "h")}))
+            except (KeyError, TypeError, ValueError):
+                continue  # an old answer without a usable box
+    return out
 
 
 @router.post("/projects/{project_id}/feedback/reset", response_model=FeedbackOut)
