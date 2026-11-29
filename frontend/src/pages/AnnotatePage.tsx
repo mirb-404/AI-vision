@@ -748,7 +748,7 @@ export function AnnotatePage() {
           <button data-tour="done" className={btnPrimary} onClick={markDone} disabled={!image}>
             {expert ? 'Mark done ✓' : 'Done, next image ›'}
           </button>
-          <HelpButton onClick={tour.start} nudge={tour.nudge} />
+          <HelpButton onClick={tour.start} nudge={tour.unseen && 'glow'} />
         </div>
       </header>
 

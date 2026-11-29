@@ -189,8 +189,8 @@ export function useSeen(storageKey: string) {
 }
 
 /**
- * Open state for a tour. It never opens by itself: until the tour has been seen once, a bouncing
- * arrow points at its ? button (`nudge`), and the user starts it when ready.
+ * Open state for a tour. It never opens by itself: until the tour has been seen once (`unseen`),
+ * its ? button is highlighted (HelpButton `nudge`), and the user starts it when ready.
  */
 export function useTour(storageKey: string, ready: boolean) {
   const [open, setOpen] = useState(false)
@@ -199,31 +199,35 @@ export function useTour(storageKey: string, ready: boolean) {
     setOpen(false)
     markSeen()
   }, [markSeen])
-  return { open, start: () => setOpen(true), close, nudge: ready && !seen && !open }
+  return { open, start: () => setOpen(true), close, unseen: ready && !seen && !open }
 }
 
-/** Bouncing arrow under a button, pointing up at it, with a short label. Parent must be `relative`. */
-export function NudgeArrow({ text, align = 'center' }: { text: string; align?: 'center' | 'right' }) {
-  return (
-    <span aria-hidden className={`nudge-bob pointer-events-none absolute top-full z-30 mt-1 flex flex-col items-center ${
-      align === 'right' ? 'right-0 items-end' : 'left-1/2 -translate-x-1/2'}`}>
-      <span className={`text-2xl leading-none text-neutral-950 drop-shadow-[0_1px_0_#facc15] ${align === 'right' ? 'mr-1.5' : ''}`}>↑</span>
-      <span className="whitespace-nowrap rounded-full bg-neutral-950 px-2 py-0.5 text-[11px] font-semibold text-yellow-300 shadow">{text}</span>
-    </span>
-  )
-}
+/**
+ * Until a tour has been seen, its ? button asks to be clicked:
+ * - "label": a "Take the tour →" pill to the left of the button, gently moving toward it
+ *   (pages with room, e.g. the project page);
+ * - "glow": only a turning AI-style glow ring around the button (the editor, where space is tight).
+ */
+export type Nudge = 'label' | 'glow' | false
 
-/** Round "?" button that starts a tour; `nudge` adds the bouncing arrow until the tour is seen. */
-export function HelpButton({ onClick, nudge = false }: { onClick: () => void; nudge?: boolean }) {
+/** Round "?" button that starts a tour. */
+export function HelpButton({ onClick, nudge = false }: { onClick: () => void; nudge?: Nudge }) {
   return (
-    <span className="relative shrink-0">
-      <button data-tour="help" onClick={onClick} title="Show the tutorial" aria-label="Show the tutorial"
-              className={`flex h-8 w-8 items-center justify-center rounded-full border text-sm font-semibold transition active:scale-95 ${
-                nudge ? 'border-neutral-950 bg-yellow-400 text-neutral-950 ring-4 ring-yellow-400/40'
-                      : 'border-neutral-300 text-neutral-700 hover:border-neutral-600 hover:text-neutral-900'}`}>
-        ?
-      </button>
-      {nudge && <NudgeArrow text="Take the tour" align="right" />}
+    <span className="relative flex shrink-0 items-center">
+      {nudge === 'label' && (
+        <span aria-hidden className="nudge-side pointer-events-none absolute right-full mr-2 flex items-center gap-1 whitespace-nowrap">
+          <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[11px] font-semibold text-yellow-300 shadow">Take the tour</span>
+          <span className="text-lg leading-none text-neutral-950">→</span>
+        </span>
+      )}
+      <span className={`rounded-full ${nudge === 'glow' ? 'ai-gradient nudge-glow p-[3px]' : ''}`}>
+        <button data-tour="help" onClick={onClick} title="Show the tutorial" aria-label="Show the tutorial"
+                className={`flex h-8 w-8 items-center justify-center rounded-full border text-sm font-semibold transition active:scale-95 ${
+                  nudge ? 'border-transparent bg-neutral-950 text-yellow-300'
+                        : 'border-neutral-300 text-neutral-700 hover:border-neutral-600 hover:text-neutral-900'}`}>
+          ?
+        </button>
+      </span>
     </span>
   )
 }

@@ -109,7 +109,7 @@ export function ProjectPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <HelpButton onClick={tour.start} nudge={tour.nudge} />
+          <HelpButton onClick={tour.start} nudge={tour.unseen && 'label'} />
           <Link data-tour="stats" to={`/projects/${projectId}/stats`} className={btnSecondary}>Effort stats</Link>
           <button data-tour="start" className={btnPrimary} onClick={startLabeling} disabled={!images.length || !labels.length}
                   title={!labels.length ? 'Add at least one label first' : undefined}>
