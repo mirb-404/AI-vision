@@ -130,7 +130,7 @@ html, body, #root {
 }
 
 body {
-  background: #d6deb0 radial-gradient(rgb(0 0 0 / 0.09) 1px, transparent 1px) 0 0 / 18px 18px fixed;
+  background: #dfe8c0 radial-gradient(rgb(0 0 0 / 0.09) 1px, transparent 1px) 0 0 / 18px 18px fixed;
   color: #171717;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
