@@ -86,7 +86,7 @@ Data (SQLite DB and uploaded images) goes to `./data/`. Change the location with
    - **⧉ Find alike**: after marking one object, the AI offers to mark every object of that kind. It marks the open image first and asks before repeating it on the other images.
    - **✦ Find by name**: type a name ("car", "helmet"); the AI marks every one in all images, also classes YOLO does not know.
    - **✦ Remove AI labels** (top right of the image) removes everything the AI added to this image, with Undo.
-   - **⌫ Eraser** (E): tap a wrong mark to delete it. Fix the AI's few misses without redoing the rest.
+   - **Eraser** (E): tap a wrong mark to delete it. Fix the AI's few misses without redoing the rest.
    - **Grow a mark**: Shift + drag a box over a part a mark missed (e.g. the top of a building). The mark grows to cover it; outlines are traced again.
    - **No double marks**: the AI never marks an area that is already marked (same object under any label, or a piece of an object already marked with that label).
    - **One pixel, one object**: an AI outline never takes pixels another outline already owns, so a horse traced around its rider comes back without the rider. Suggestions are traced smallest first (the rider before the horse).

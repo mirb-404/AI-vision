@@ -1,12 +1,22 @@
 import type { Tool } from '../store/annotate'
 
 /** Tool metadata, shared by the toolbar, the tool-change toast and the tutorial. */
-export const TOOLS: { id: Tool; key: string; label: string; icon: string; tip: string }[] = [
+/** Eraser: a tilted block with a band, drawn as SVG (the ⌫ character read as "backspace"). */
+const EraserIcon = (
+  <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" strokeWidth="2"
+       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 21h13" />
+    <path d="M5.6 15.6 14.4 6.8a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L12.4 20.4a2 2 0 0 1-1.4.6H7.8a2 2 0 0 1-1.4-.6l-.8-.8a2 2 0 0 1 0-2.8Z" />
+    <path d="m9.5 11.7 5.8 5.8" />
+  </svg>
+)
+
+export const TOOLS: { id: Tool; key: string; label: string; icon: React.ReactNode; tip: string }[] = [
   { id: 'select', key: 'V', label: 'Move / fix', icon: '↖', tip: 'Tap a mark to select it, then drag it, resize it or change its name.' },
   { id: 'box', key: 'B', label: 'Draw box', icon: '▭', tip: 'Drag a rectangle around an object the AI missed.' },
   { id: 'polygon', key: 'P', label: 'Polygon', icon: '⬠', tip: 'Tap points around the outline; tap the first point or press Enter to close.' },
   { id: 'smart', key: 'S', label: 'Magic select', icon: '✦', tip: 'Tap any object and the AI outlines it for you (SAM).' },
-  { id: 'erase', key: 'E', label: 'Eraser', icon: '⌫', tip: 'Tap any wrong mark to delete it. One tap per mistake; Ctrl+Z brings it back.' },
+  { id: 'erase', key: 'E', label: 'Eraser', icon: EraserIcon, tip: 'Tap any wrong mark to delete it. One tap per mistake; Ctrl+Z brings it back.' },
   { id: 'pan', key: 'H', label: 'Pan', icon: '✋', tip: 'Drag to move around the image. Use + / − or the wheel to zoom.' },
 ]
 

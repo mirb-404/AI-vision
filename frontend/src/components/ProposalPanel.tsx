@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { btnSecondary } from '../lib/ui'
+import type { Feedback } from '../api/types'
 import { useAnnotate, type Proposal } from '../store/annotate'
 
 /**
@@ -9,7 +10,7 @@ import { useAnnotate, type Proposal } from '../store/annotate'
  * the box under the name the user types (an existing label, or a new one the user creates).
  */
 export function ProposalPanel({ available, detail, detecting, simple, autoSuggest, onAutoSuggest, autoAccept,
-                                onAutoAccept, outlines, outlinesAvailable, onOutlines, onDetect, onAccept, onReject, labelNames }: {
+                                onAutoAccept, outlines, outlinesAvailable, onOutlines, onDetect, onAccept, onReject, labelNames, learned, onResetLearned }: {
   available: boolean
   detail?: string
   detecting: boolean
@@ -27,6 +28,9 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
   onReject: (items: Proposal[]) => void
   /** Project label names, offered while renaming a suggestion. */
   labelNames: string[]
+  /** Rules learned from this project's answers (null = none yet). */
+  learned: Feedback | null
+  onResetLearned: () => void
 }) {
   const { proposals, confThreshold, setConfThreshold, selectedProposalId, selectProposal } = useAnnotate()
   const visible = proposals.filter((p) => p.score >= confThreshold).sort((a, b) => b.score - a.score)
@@ -61,6 +65,26 @@ export function ProposalPanel({ available, detail, detecting, simple, autoSugges
                      : <>✦ {autoSuggest ? 'Look again' : 'Find objects in this image'}</>}
         </span>
       </button>
+      {learned && (() => {
+        const rules = Object.entries(learned.labels)
+        const bars = rules.filter(([, r]) => r.min_score != null).length
+        const trusted = rules.filter(([, r]) => r.trusted).map(([n]) => n)
+        const fixes = Object.entries(learned.renames)
+        if (!bars && !trusted.length && !fixes.length) return null
+        return (
+          <div className="rounded-md border border-neutral-300 bg-yellow-50 px-2 py-1.5 text-[11px] text-neutral-700">
+            <div className="flex items-center justify-between gap-2 font-semibold text-neutral-900">
+              ✦ Learned from your answers
+              <button className="font-normal text-neutral-600 underline underline-offset-2 hover:text-neutral-950"
+                      onClick={onResetLearned} title="Forget what the AI learned in this project">Reset</button>
+            </div>
+            {bars > 0 && <div>Stricter for {bars} label{bars === 1 ? '' : 's'} you often said No to</div>}
+            {trusted.length > 0 && <div className="break-words">Marks by itself: {trusted.join(', ')}</div>}
+            {fixes.map(([from, to]) => <div key={from} className="break-words">Calls “{from}” → “{to}”</div>)}
+          </div>
+        )
+      })()}
+
       {!available && (
         <p className="text-xs text-neutral-500">
           {simple ? 'The AI is not available right now. You can still mark objects yourself.' : `Unavailable: ${detail ?? 'status unknown'}`}

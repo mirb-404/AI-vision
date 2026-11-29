@@ -1,4 +1,4 @@
-import type { AiStatus, Annotation, AutoLabelResult, BoxGeom, DetectResult, EffortEvent, ImageInfo, ImageStatus, Label, LabelingSession, Mode, NextImagesResult, Pattern, PolygonGeom, Project, PromptPoint, Scorecard, SegmentResult, SimilarResult, Stats, UploadResult } from './types'
+import type { AiStatus, Annotation, AutoLabelResult, BoxGeom, DetectResult, EffortEvent, Feedback, ImageInfo, ImageStatus, Label, LabelingSession, Mode, NextImagesResult, Pattern, PolygonGeom, Project, PromptPoint, Scorecard, SegmentResult, SimilarResult, Stats, UploadResult } from './types'
 
 // Relative on purpose: resolves against the page URL, so a proxy prefix
 // such as /user/<name>/proxy/8000/ is kept.
@@ -85,6 +85,9 @@ export const api = {
   createPattern: (body: { image_id: number; label_id: number; annotation_id?: string; box?: BoxGeom; polygon?: PolygonGeom['points'] }) =>
     request<Pattern>('/patterns', json('POST', body)),
   listPatterns: () => request<Pattern[]>('/patterns'),
+  /** Rules learned from this project's Yes / No / Rename answers. */
+  getFeedback: (projectId: number) => request<Feedback>(`/projects/${projectId}/feedback`),
+  resetFeedback: (projectId: number) => request<Feedback>(`/projects/${projectId}/feedback/reset`, { method: 'POST' }),
   deletePattern: (id: number) => request<void>(`/patterns/${id}`, { method: 'DELETE' }),
   autoLabelProject: (projectId: number, conf: number, skipLabeled: boolean) =>
     request<AutoLabelResult>(`/projects/${projectId}/auto-label`, json('POST', { conf, skip_labeled: skipLabeled })),

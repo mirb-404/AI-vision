@@ -70,6 +70,20 @@ export interface SegmentResult {
   embed_ms: number
 }
 
+/** What the AI learned from this project's Yes / No / Rename answers (routes/feedback.py). */
+export interface LabelRule {
+  accepted: number
+  rejected: number
+  min_score: number | null
+  trusted: boolean
+  trust_score: number | null
+}
+export interface Feedback {
+  labels: Record<string, LabelRule>
+  renames: Record<string, string>
+  answers: number
+}
+
 /** A saved look of one object ("xbox"), suggested in every project (no training). */
 export interface Pattern {
   id: number

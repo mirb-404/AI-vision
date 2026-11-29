@@ -12,10 +12,12 @@ function load(projectId: number): Set<number> {
   }
 }
 
-/** Forget every "AI labels removed" mark of a project (after a reset the assistant labels again). */
+/** Forget every "AI labels removed" and "already scanned" mark of a project (after a reset the
+ * assistant labels again). */
 export function clearAiCleared(projectId: number) {
   try {
     localStorage.removeItem(key(projectId))
+    localStorage.removeItem(scannedKey(projectId))
   } catch {
     /* storage unavailable */
   }
@@ -33,5 +35,29 @@ export function setAiCleared(projectId: number, imageId: number, cleared: boolea
     localStorage.setItem(key(projectId), JSON.stringify([...ids]))
   } catch {
     /* storage unavailable: the assistant just labels again next time */
+  }
+}
+
+/**
+ * Images the always-on assistant has already scanned. It scans an image once: opening it again
+ * (after fixing marks or marking it done) does not add new suggestions; "Look again" still does.
+ */
+const scannedKey = (projectId: number) => `annotator.aiScanned.${projectId}`
+
+export function isAiScanned(projectId: number, imageId: number): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(scannedKey(projectId)) ?? '[]') as number[]).includes(imageId)
+  } catch {
+    return false
+  }
+}
+
+export function setAiScanned(projectId: number, imageId: number) {
+  try {
+    const ids = new Set(JSON.parse(localStorage.getItem(scannedKey(projectId)) ?? '[]') as number[])
+    ids.add(imageId)
+    localStorage.setItem(scannedKey(projectId), JSON.stringify([...ids]))
+  } catch {
+    /* storage unavailable: done images are still skipped (status check) */
   }
 }

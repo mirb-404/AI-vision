@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
-import type { AiStatus, Annotation, BoxGeom, Detection, ImageInfo, Label, Mode, Pattern, PolygonGeom, SimilarResult } from '../api/types'
+import type { AiStatus, Annotation, BoxGeom, Detection, Feedback, ImageInfo, Label, Mode, Pattern, PolygonGeom, SimilarResult } from '../api/types'
 import { AiSuggestionsToast, AiWorking } from '../components/AiActivity'
 import { AnnotationCanvas } from '../components/AnnotationCanvas'
 import { AnnotationList } from '../components/AnnotationList'
@@ -15,7 +15,7 @@ import { Toolbar, TOOLS } from '../components/Toolbar'
 import { HelpButton, Tour, useTour, type TourStep } from '../components/Tour'
 import { effort } from '../lib/effort'
 import { boundingBox, boxIou, isDuplicate, nextColor, outlinesOver, uid, unionBox } from '../lib/geometry'
-import { isAiCleared, setAiCleared } from '../lib/aiCleared'
+import { isAiCleared, isAiScanned, setAiCleared, setAiScanned } from '../lib/aiCleared'
 import { loadSettings, saveSetting } from '../lib/settings'
 import { btnPrimary, btnSecondary, statusStyle } from '../lib/ui'
 import { useAnnotate, type Proposal, type Tool } from '../store/annotate'
@@ -57,6 +57,8 @@ export function AnnotatePage() {
     linkedMarks.current = new Set(patterns.map((p) => p.annotation_id).filter((x): x is string => !!x))
   }, [patterns])
   const [notice, setNotice] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  useEffect(() => { api.getFeedback(projectId).then(setFeedback).catch(() => undefined) }, [projectId])
   const usePatternsRef = useRef(usePatterns) // read by the detector run started from an effect
   useEffect(() => { usePatternsRef.current = usePatterns }, [usePatterns])
   const [expert, setExpert] = useState(() => loadSettings(projectId).expert)
@@ -337,7 +339,7 @@ export function AnnotatePage() {
       const a: Annotation = { id: uid(), kind: 'box', geometry: p.box, label_id: labelId, source: 'ai', score: p.score }
       created.push(a)
       store.removeProposal(p.id)
-      effort.log('proposal_accepted', { score: p.score, label: p.label, class_id: p.class_id, auto,
+      effort.log('proposal_accepted', { score: p.score, label: p.label, class_id: p.class_id, auto, model: p.model,
                                         ...(p.renamedFrom ? { renamed_from: p.renamedFrom } : {}) }, a.id)
     }
     if (!created.length) return
@@ -376,7 +378,7 @@ export function AnnotatePage() {
   const rejectProposals = (items: Proposal[]) => {
     for (const p of items) {
       store.removeProposal(p.id)
-      effort.log('proposal_rejected', { score: p.score, label: p.label, class_id: p.class_id })
+      effort.log('proposal_rejected', { score: p.score, label: p.label, class_id: p.class_id, model: p.model })
     }
   }
 
@@ -386,8 +388,25 @@ export function AnnotatePage() {
     const id = image.id
     setDetecting(true)
     try {
-      const res = await api.detect(id, 0.05, labelsRef.current.map((l) => l.name), usePatternsRef.current)
+      const [res, learned] = await Promise.all([
+        api.detect(id, 0.05, labelsRef.current.map((l) => l.name), usePatternsRef.current),
+        api.getFeedback(projectId).catch(() => null), // no rules yet / offline: suggest as before
+      ])
       if (imageIdRef.current !== id) return // user moved to another image meanwhile
+      if (learned) setFeedback(learned)
+      // Learned from this project's answers (routes/feedback.py): names the user always corrects
+      // arrive corrected, and a label's suggestions below the score the user keeps saying No to
+      // are not shown.
+      const rules = learned?.labels ?? {}
+      res.detections = res.detections
+        .map((d) => {
+          const fix = learned?.renames[d.label.toLowerCase()]
+          return fix ? { ...d, label: fix, renamedFrom: d.label } : d
+        })
+        .filter((d) => {
+          const bar = rules[d.label.toLowerCase()]?.min_score
+          return bar == null || d.score >= bar
+        })
       const marked = useAnnotate.getState().annotations
       const labelIdOf = (name: string) => labelsRef.current.find((l) => l.name.toLowerCase() === name.toLowerCase())?.id ?? null
       // Once the project has labels, suggest only those: the user said what they are labeling,
@@ -420,11 +439,18 @@ export function AnnotatePage() {
         })
         .map((d) => ({ ...d, id: uid() }))
       detectionsRef.current = res.detections
+      setAiScanned(projectId, id)
       store.setProposals(fresh)
       // Confident boxes are added straight away; only unsure ones are left for the user to check.
       // Auto-add only into labels the user created: the AI never invents label classes by itself.
       // Suggestions with a new name wait for the user's "Yes" (which then creates that label).
-      const sure = autoAccept ? fresh.filter((p) => p.score >= AUTO_ACCEPT && wanted.has(p.label.toLowerCase())) : []
+      // Trusted labels (always accepted in this project) are marked without asking from the
+      // lowest score the user accepted; only labels the user created are ever auto-added.
+      const isSure = (p: Proposal) => {
+        const rule = rules[p.label.toLowerCase()]
+        return p.score >= AUTO_ACCEPT || (!!rule?.trusted && rule.trust_score != null && p.score >= rule.trust_score)
+      }
+      const sure = autoAccept ? fresh.filter((p) => isSure(p) && wanted.has(p.label.toLowerCase())) : []
       if (sure.length) await acceptProposals(sure, true)
       if (imageIdRef.current !== id) return
       const { confThreshold, proposals } = useAnnotate.getState()
@@ -437,9 +463,12 @@ export function AnnotatePage() {
     }
   }
 
-  // Always-on assistant: suggest objects as soon as an image opens (AI mode only).
+  // Always-on assistant: suggest objects when an image opens for the first time (AI mode only).
+  // An image it already scanned, or one marked done, is not scanned again by itself: the user's
+  // fixes stay as they are. "Look again" scans on demand.
   useEffect(() => {
-    if (image && yoloReady && autoSuggest && !isAiCleared(projectId, image.id)) void runDetector()
+    if (image && yoloReady && autoSuggest && !isAiCleared(projectId, image.id)
+        && !isAiScanned(projectId, image.id) && image.status !== 'done') void runDetector()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [image?.id, yoloReady, autoSuggest])
 
@@ -885,6 +914,8 @@ export function AnnotatePage() {
               onDetect={runDetector}
               onAccept={acceptProposals}
               onReject={rejectProposals}
+              learned={feedback}
+              onResetLearned={() => api.resetFeedback(projectId).then(setFeedback).catch((e) => setError(e.message))}
               labelNames={labels.map((l) => l.name)}
             />
             </div>
@@ -957,7 +988,7 @@ const ANNOTATE_TOUR: TourStep[] = [
   { target: 'canvas', title: 'Your image', body: 'The AI looks for objects as soon as an image opens. Everything marked shows here with its name.' },
   { target: 'tool-smart', title: '✦ Magic select', body: 'Tap an object and the AI traces its outline. Drag a box for big objects.' },
   { target: 'tool-box', title: '▭ Box', body: 'Draw a box yourself. A box missed part of the object? Shift + drag over the missing part and the same box grows.' },
-  { target: 'tool-erase', title: '⌫ Eraser', body: 'The AI got most things right? Tap each wrong mark once to delete it. Ctrl+Z brings it back.' },
+  { target: 'tool-erase', title: 'Eraser', body: 'The AI got most things right? Tap each wrong mark once to delete it. Ctrl+Z brings it back.' },
   { target: 'autolabel', title: 'AI questions', body: 'When the AI is unsure it asks “Is this a …?”. Answer Yes or No, or Rename when the box is right but the name is wrong.' },
   { target: 'annotations', title: 'Teach the AI', body: '⊕ finds more of it in this image, ⧉ in all images. ✎ renames. ★ remembers an object for good: it is then suggested in every project, even things the AI has no name for.' },
   { target: 'patterns', title: '★ Saved patterns', body: 'Everything you taught with ★. Save a few examples from other angles to make it better; ✕ forgets one.' },
