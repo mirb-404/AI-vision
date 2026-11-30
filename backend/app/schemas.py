@@ -140,7 +140,8 @@ class DetectRequest(BaseModel):
     iou: float = Field(default=0.45, ge=0.0, le=1.0)
     # Project label names. Names the detector does not know are searched with OWLv2 text queries
     # (open vocabulary), so suggestions also work for custom labels such as "rhino" or "scratch".
-    names: list[str] = Field(default_factory=list, max_length=50)
+    # Generous cap: a project can have many user labels (a 51st label broke the editor's suggestions).
+    names: list[str] = Field(default_factory=list, max_length=1000)
     # Also look for the user's saved patterns ("xbox" saved in another project).
     patterns: bool = True
     # Also look for the suggestion vocabulary (inference/vocabulary.txt: medical, animal names).
