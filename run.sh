@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One-file setup + launcher for Linux (no Docker needed; works in JupyterHub containers).
+# One-file setup + launcher for Linux and macOS (no Docker needed; works in JupyterHub containers).
+# Windows: use run.ps1.
 #
 #   ./run.sh              set up whatever is missing, then serve UI + API on one port (default 8000)
 #   ./run.sh dev          same setup, then hot-reload dev servers (API :8000, UI :5173)
@@ -51,7 +52,8 @@ export YOLO_EXTRA_MODEL
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
-hash_of() { sha256sum | cut -d' ' -f1; }
+# sha256sum is missing on older macOS; shasum ships with it.
+hash_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }
 
 has_gpu() {
   [ -z "${FORCE_CPU:-}" ] && command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1
@@ -191,6 +193,7 @@ report_token_query() { [ -n "${REPORT_API_TOKEN:-}" ] && printf '?token=%s' "$RE
 ensure_cloudflared() {
   CLOUDFLARED="$(command -v cloudflared || echo "$HOME/.local/bin/cloudflared")"
   [ -x "$CLOUDFLARED" ] && return
+  [ "$(uname -s)" = Darwin ] && die "install cloudflared first: brew install cloudflared"
   local arch
   case "$(uname -m)" in
     x86_64|amd64) arch=amd64 ;;

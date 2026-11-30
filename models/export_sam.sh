@@ -21,7 +21,9 @@ fi
 CKPT="$CKPT_DIR/${MODEL_TYPE}.pt"
 if [ ! -f "$CKPT" ]; then
   # Official Meta checkpoint location used by facebookresearch/sam2 download_ckpts.sh
-  wget -O "$CKPT" "https://dl.fbaipublicfiles.com/segment_anything_2/092824/${MODEL_TYPE}.pt"
+  URL="https://dl.fbaipublicfiles.com/segment_anything_2/092824/${MODEL_TYPE}.pt"
+  # curl ships with macOS; wget often does not.
+  if command -v curl >/dev/null 2>&1; then curl -fL -o "$CKPT" "$URL"; else wget -O "$CKPT" "$URL"; fi
 fi
 
 python -m samexporter.export_sam2 \
