@@ -36,3 +36,7 @@ metrics_bundle_*
 session_context.md
 diary/
 *.tsbuildinfo
+
+# Report writing (local only)
+final_report/
+retrieved_data/
